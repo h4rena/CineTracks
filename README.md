@@ -11,6 +11,7 @@ Le projet a été généré à neuf avec le template Ionic Vue `tabs`. Firebase 
 | Dossier | Contenu |
 |---|---|
 | `app/` | Application Ionic Vue : MVP découverte + recherche + détails + liste locale |
+| `api/` | API proxy TMDB autonome (Node/Express), lancée indépendamment de l'app |
 | Firebase | À intégrer : authentification et synchronisation de la bibliothèque |
 | `README.md` | Documentation en cours |
 
@@ -28,7 +29,8 @@ MVP en place : films populaires et tendances, recherche (debounce 250 ms), page 
 | Vite 8 | Serveur de dev et build |
 | Vitest / Playwright | Tests unitaires et e2e (template Ionic) |
 | ESLint / Prettier / vue-tsc | Qualité et typage |
-| TMDB API | Catalogue de films (appel direct depuis l'app pour le MVP) |
+| Node.js + Express | API proxy TMDB autonome (`api/`) |
+| TMDB API | Catalogue de films (appelée uniquement par l'API) |
 | Firebase Authentication | Comptes utilisateurs (à intégrer) |
 | Cloud Firestore | Bibliothèque synchronisée (à intégrer) |
 
@@ -47,7 +49,7 @@ CineTracks/
 │   │   ├── composables/
 │   │   │   └── useBibliotheque.ts   # état partagé + persistance
 │   │   ├── services/
-│   │   │   ├── tmdb.ts              # appels API + ErreurApi + urlImage
+│   │   │   ├── tmdb.ts              # client de l'API CineTracks + ErreurApi + urlImage
 │   │   │   └── stockage.ts          # Preferences avec validation JSON
 │   │   ├── types/movie.ts
 │   │   ├── utils/{format,erreur}.ts
@@ -67,6 +69,14 @@ CineTracks/
 │   ├── ionic.config.json
 │   ├── vite.config.ts
 │   └── package.json
+├── api/
+│   ├── src/
+│   │   ├── server.js                # démarrage HTTP
+│   │   ├── app.js                   # routes Express + gestion d'erreurs
+│   │   └── tmdb.js                  # client TMDB + normalisation
+│   ├── test/                        # tests unitaires et HTTP
+│   ├── .env / .env.example
+│   └── package.json
 ├── docs/
 │   └── cinetracks-demo.gif          # animation affichée en haut du README
 └── README.md
@@ -74,16 +84,33 @@ CineTracks/
 
 ## 4. Démarrage
 
+L'API et l'application se lancent séparément, dans deux terminaux.
+
 ```bash
+# Terminal 1 — API
+cd api
+npm install
+cp .env.example .env     # renseigner TMDB_API_KEY
+npm run dev              # http://localhost:3000
+
+# Terminal 2 — application
 cd app
 npm install
-cp .env.example .env
-npm run dev
+cp .env.example .env     # VITE_API_URL=http://localhost:3000
+npm run dev              # http://localhost:8100
 ```
 
 Application sur `http://localhost:8100`. Android Studio n'est nécessaire que pour le build et les tests natifs (voir section 7).
 
-Commandes utiles :
+Commandes utiles — API (`api/`) :
+
+```bash
+npm start          # démarrage sans watch
+npm run dev        # redémarrage automatique
+npm test           # tests Node (sans appel à TMDB)
+```
+
+Commandes utiles — application (`app/`) :
 
 ```bash
 npm run lint       # ESLint + typecheck e2e + Prettier
@@ -96,18 +123,29 @@ npm run test:e2e   # nécessite les navigateurs Playwright
 
 ## 5. Configuration TMDB
 
+La clé TMDB n'est plus exposée à l'application : elle est utilisée uniquement par l'API.
+
 1. Créer un compte sur https://www.themoviedb.org et demander une clé API v3 dans les paramètres du compte.
-2. Renseigner `app/.env` :
+2. Renseigner `api/.env` :
 
 ```dotenv
-VITE_TMDB_API_KEY=ta_clé_ici
+TMDB_API_KEY=ta_clé_ici
 ```
 
-3. Relancer `npm run dev` (Vite ne recharge pas les variables d'environnement à chaud).
+3. Relancer l'API (`npm run dev` dans `api/`).
+4. Dans `app/.env`, pointer l'application vers l'API :
 
-Sans clé, chaque écran affine un message « Clé TMDB manquante » au lieu des films. La clé est exposée dans le navigateur avec le préfixe `VITE_` : acceptable pour le développement ; prévoir un proxy serveur avant une mise en production.
+```dotenv
+VITE_API_URL=http://localhost:3000
+```
 
-Endpoints utilisés dans `services/tmdb.ts` : `/movie/popular`, `/trending/movie/week`, `/search/movie`, `/movie/:id`, `/movie/:id/similar`. Langue : `fr-FR`. Timeout : 10 s. Les réponses sont normalisées dans `types/movie.ts`.
+5. Relancer `npm run dev` dans `app/`.
+
+Sans clé, l'API démarre quand même : `/api/health` indique `tmdbConfigured: false` et les routes films répondent `503` avec un message explicite, affiché par l'application.
+
+Routes exposées par l'API : `/api/movies/popular`, `/api/movies/trending`, `/api/movies/search?q=...`, `/api/movies/:id`, `/api/movies/:id/similar`. Langue : `fr-FR`. Timeout TMDB : 10 s côté API, 12 s côté client. L'API normalise les données selon les types de `types/movie.ts` ; l'application ne manipule plus le format brut TMDB.
+
+Détails de l'API (configuration, routes, tests) : [`api/README.md`](api/README.md).
 
 ## 6. Firebase (à intégrer)
 
@@ -190,8 +228,9 @@ La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) e
 
 ## 9. Choix techniques
 
-- Toutes les requêtes passent par `services/tmdb.ts` ; les pages n'appellent jamais `fetch` directement.
-- `ErreurApi` transporte le statut HTTP et un message lisible, converti par `utils/erreur.ts`.
+- L'app ne parle jamais directement à TMDB : `services/tmdb.ts` est un client HTTP de l'API `api/`, qui centralise la clé, les appels et la normalisation.
+- L'API est sans état et se lance indépendamment de l'app ; en développement, l'app cible `VITE_API_URL` (CORS autorisé par `CORS_ORIGIN`).
+- `ErreurApi` transporte le statut HTTP et un message lisible renvoyé par l'API, converti par `utils/erreur.ts`.
 - Les composables partagent un état au niveau module (une seule liste pour toutes les pages).
 - La recherche annule les réponses périmées via un identifiant de requête (évite les résultats parasites en cas de saisie rapide).
 - Les pages utilisent les gestes Ionic : `ion-refresher`, `ion-segment`, `ion-searchbar`, `ion-back-button`.
@@ -199,8 +238,8 @@ La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) e
 
 ## 10. Suite du projet (hors MVP)
 
+- [x] **Isoler l'API** : proxy TMDB autonome dans `api/`, clé côté serveur, lancement séparé.
 - [ ] **Intégrer Firebase** : Authentication puis synchronisation Firestore de la bibliothèque (voir section 6).
-- [ ] Décider du passage derrière un proxy API (clé TMDB côté serveur).
 - [ ] Statistiques (films vus, note moyenne) et filtres avancés.
 - [ ] Stockage hors ligne SQLite et synchronisation.
 - [ ] Build Android avec Android Studio (`npx cap add android`, `npx cap sync`) et test sur émulateur / appareil.
