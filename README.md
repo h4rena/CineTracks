@@ -4,13 +4,14 @@ Application mobile de suivi de films et séries : découvrir des films, recherch
 
 ![Animation CineTracks : bandeau de cinéma et notation par étoiles](docs/cinetracks-demo.gif)
 
-Le projet a été généré à neuf avec le template Ionic Vue `tabs`.
+Le projet a été généré à neuf avec le template Ionic Vue `tabs`. Firebase sera utilisé pour l'authentification et la synchronisation de la bibliothèque.
 
 ## 1. État actuel
 
 | Dossier | Contenu |
 |---|---|
 | `app/` | Application Ionic Vue : MVP découverte + recherche + détails + liste locale |
+| Firebase | À intégrer : authentification et synchronisation de la bibliothèque |
 | `README.md` | Documentation en cours |
 
 MVP en place : films populaires et tendances, recherche (debounce 250 ms), page détail (infos, genres, films similaires), liste locale persistée avec favoris, statut et note sur 5 étoiles.
@@ -23,10 +24,13 @@ MVP en place : films populaires et tendances, recherche (debounce 250 ms), page 
 | Ionic Vue 9 | Composants mobiles et navigation par onglets |
 | Vue Router 5 | Routage (`/tabs/...`, `/movie/:id`) |
 | Capacitor 8 | Persistance locale (`@capacitor/preferences`) ; `Camera`, `App`, `Keyboard`, `Status Bar` installés |
+| Android Studio + SDK Android | Compilation et test sur émulateur / appareil (à installer) |
 | Vite 8 | Serveur de dev et build |
 | Vitest / Playwright | Tests unitaires et e2e (template Ionic) |
 | ESLint / Prettier / vue-tsc | Qualité et typage |
 | TMDB API | Catalogue de films (appel direct depuis l'app pour le MVP) |
+| Firebase Authentication | Comptes utilisateurs (à intégrer) |
+| Cloud Firestore | Bibliothèque synchronisée (à intégrer) |
 
 Node.js >= 22.12 requis. Capacitor est volontairement épinglé en **8.5.3** : la version 9 générée par le CLI exige Node >= 24.
 
@@ -77,7 +81,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Application sur `http://localhost:8100`.
+Application sur `http://localhost:8100`. Android Studio n'est nécessaire que pour le build et les tests natifs (voir section 7).
 
 Commandes utiles :
 
@@ -105,7 +109,76 @@ Sans clé, chaque écran affine un message « Clé TMDB manquante » au lieu des
 
 Endpoints utilisés dans `services/tmdb.ts` : `/movie/popular`, `/trending/movie/week`, `/search/movie`, `/movie/:id`, `/movie/:id/similar`. Langue : `fr-FR`. Timeout : 10 s. Les réponses sont normalisées dans `types/movie.ts`.
 
-## 6. Données locales
+## 6. Firebase (à intégrer)
+
+Firebase est requis pour le projet : authentification des utilisateurs et synchronisation de leur bibliothèque.
+
+### Configuration à faire dans la console Firebase
+
+- [ ] Créer un projet Firebase et y ajouter une application Web.
+- [ ] Activer **Authentication** (méthode e-mail / mot de passe pour le MVP) et **Cloud Firestore**.
+- [ ] Copier la configuration Web dans `app/.env` :
+
+```dotenv
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+- [ ] Installer le SDK : `npm install firebase`.
+- [ ] Créer `src/services/firebase.ts` (initialisation) et `src/composables/useAuth.ts` (session).
+- [ ] Ajouter les écrans connexion / inscription et protéger la page « Ma liste ».
+- [ ] Écrire les règles de sécurité Firestore : chaque utilisateur ne lit et n'écrit que ses propres données.
+- [ ] Synchroniser la bibliothèque locale avec Firestore en gardant `Preferences` comme cache hors ligne.
+
+Structure Firestore proposée :
+
+```text
+users/
+  {uid}/
+    films/
+      {movieId}/
+        titre
+        affiche
+        statut            # 'a_voir' | 'vu'
+        note              # number | null
+        favori            # boolean
+        ajouteLe
+        misAJourLe
+```
+
+La configuration Web Firebase est publique côté client : la sécurité repose sur les règles Firestore, pas sur le fait de cacher ces valeurs.
+
+## 7. Android Studio (à configurer)
+
+Android Studio est requis pour compiler l'application et la tester sur émulateur ou appareil physique. Il n'est pas encore installé sur la machine de développement.
+
+- [ ] Installer Android Studio (https://developer.android.com/studio) et le SDK Android via le **SDK Manager**.
+- [ ] Définir `ANDROID_HOME` (ou `ANDROID_SDK_ROOT`) vers le dossier du SDK.
+- [ ] Ajouter la plateforme Capacitor au projet :
+
+```bash
+cd app
+npx cap add android
+```
+
+- [ ] À chaque modification du code web, reconstruire puis synchroniser le projet natif :
+
+```bash
+npm run build
+npx cap sync
+```
+
+- [ ] Ouvrir le projet natif dans Android Studio : `npx cap open android` (ou ouvrir le dossier `app/android`).
+- [ ] Lancer l'application sur un émulateur ou un appareil physique depuis Android Studio, ou avec `npx cap run android`.
+- [ ] Vérifier les permissions (Internet, caméra si utilisée) et le fonctionnement sur plusieurs tailles d'écran.
+
+Le dossier `app/android/` est généré par Capacitor : il ne faut pas modifier à la main les fichiers source générés. Le build web reste la source de vérité.
+
+## 8. Données locales
 
 `useBibliotheque.ts` stocke une entrée par film dans `Preferences` sous la clé `cinetracks.bibliotheque` :
 
@@ -115,7 +188,7 @@ Endpoints utilisés dans `services/tmdb.ts` : `/movie/popular`, `/trending/movie
 
 La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) et une sauvegarde automatique est déclenchée par un `watch` profond. `main.ts` attend la restauration avant de monter l'application.
 
-## 7. Choix techniques
+## 9. Choix techniques
 
 - Toutes les requêtes passent par `services/tmdb.ts` ; les pages n'appellent jamais `fetch` directement.
 - `ErreurApi` transporte le statut HTTP et un message lisible, converti par `utils/erreur.ts`.
@@ -124,19 +197,24 @@ La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) e
 - Les pages utilisent les gestes Ionic : `ion-refresher`, `ion-segment`, `ion-searchbar`, `ion-back-button`.
 - Pallier l'absence d'affiche TMDB par un bloc texte dans `MovieCard.vue`.
 
-## 8. Suite du projet (hors MVP)
+## 10. Suite du projet (hors MVP)
 
+- [ ] **Intégrer Firebase** : Authentication puis synchronisation Firestore de la bibliothèque (voir section 6).
 - [ ] Décider du passage derrière un proxy API (clé TMDB côté serveur).
-- [ ] Authentification Firebase et synchronisation Firestore de la bibliothèque.
 - [ ] Statistiques (films vus, note moyenne) et filtres avancés.
 - [ ] Stockage hors ligne SQLite et synchronisation.
-- [ ] Build Android (`npx cap add android`) et test sur appareil.
+- [ ] Build Android avec Android Studio (`npx cap add android`, `npx cap sync`) et test sur émulateur / appareil.
 - [ ] Initialiser Git et committer le socle (en attente).
 
-## 9. Ressources
+## 11. Ressources
 
+- Firebase : https://firebase.google.com/docs/web/setup
+- Firebase Auth : https://firebase.google.com/docs/auth
+- Cloud Firestore : https://firebase.google.com/docs/firestore
 - Ionic Vue : https://ionicframework.com/docs/vue/overview
 - Vue 3 : https://vuejs.org/guide/introduction.html
 - Capacitor : https://capacitorjs.com/docs
+- Capacitor Android : https://capacitorjs.com/docs/android
+- Android Studio : https://developer.android.com/studio
 - TMDB : https://developer.themoviedb.org/docs
 - Vite : https://vite.dev/guide/
