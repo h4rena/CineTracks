@@ -1,0 +1,28 @@
+/*
+ * Charte CineTracks : rouge cinéma + doré, avec mode sombre système.
+ * Ionic applique ces variables à tous ses composants (color="primary"...).
+ */
+:root {
+  --ion-color-primary: #c5122d;
+  --ion-color-primary-rgb: 197, 18, 45;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #ad1027;
+  --ion-color-primary-tint: #cb2a42;
+
+  --ion-color-secondary: #f5c518;
+  --ion-color-secondary-rgb: 245, 197, 24;
+  --ion-color-secondary-contrast: #1a1a1a;
+  --ion-color-secondary-contrast-rgb: 26, 26, 26;
+  --ion-color-secondary-shade: #d7ad16;
+  --ion-color-secondary-tint: #f6cb30;
+
+  --ion-background-color: #101014;
+  --ion-background-color-rgb: 16, 16, 20;
+  --ion-text-color: #f4f4f6;
+  --ion-text-color-rgb: 244, 244, 246;
+
+  --ion-item-background: #1a1a21;
+  --ion-card-background: #1a1a21;
+  --ion-toolbar-background: #16161c;
+}
