@@ -2,14 +2,15 @@
 
 Application mobile de suivi de films et séries : découvrir des films, rechercher un titre, consulter les détails et gérer une liste personnelle (à voir / vu, favoris, notes).
 
-Le projet a été généré à neuf avec le template Ionic Vue `tabs`. L'ancien projet de TP (« Gargote ») est conservé dans `_archive/` comme référence.
+![Animation CineTracks : bandeau de cinéma et notation par étoiles](docs/cinetracks-demo.gif)
+
+Le projet a été généré à neuf avec le template Ionic Vue `tabs`.
 
 ## 1. État actuel
 
 | Dossier | Contenu |
 |---|---|
 | `app/` | Application Ionic Vue : MVP découverte + recherche + détails + liste locale |
-| `_archive/gargote-app/`, `_archive/gargote-api/` | Ancien TP conservé, non utilisé |
 | `README.md` | Documentation en cours |
 
 MVP en place : films populaires et tendances, recherche (debounce 250 ms), page détail (infos, genres, films similaires), liste locale persistée avec favoris, statut et note sur 5 étoiles.
@@ -62,7 +63,8 @@ CineTracks/
 │   ├── ionic.config.json
 │   ├── vite.config.ts
 │   └── package.json
-├── _archive/                         # ancien projet Gargote
+├── docs/
+│   └── cinetracks-demo.gif          # animation affichée en haut du README
 └── README.md
 ```
 
