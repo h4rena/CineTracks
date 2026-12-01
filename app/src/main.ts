@@ -5,6 +5,7 @@ import App from './App.vue';
 import router from './router';
 
 import { restaurerBibliotheque } from '@/composables/useBibliotheque';
+import { initialiserFirebase } from '@/composables/useFirebase';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/vue/css/core.css';
@@ -37,6 +38,8 @@ import '@ionic/vue/css/palettes/dark.system.css';
 import './theme/variables.css';
 
 const app = createApp(App).use(IonicVue).use(router);
+
+initialiserFirebase();
 
 Promise.all([router.isReady(), restaurerBibliotheque()]).then(() => {
   app.mount('#app');
