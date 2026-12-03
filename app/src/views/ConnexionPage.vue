@@ -52,11 +52,29 @@
           <p class="message">{{ info }}</p>
         </ion-text>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="!estConfigure || chargement">
+        <ion-button
+          expand="block"
+          type="submit"
+          class="ion-margin-top"
+          :disabled="!estConfigure || chargement || chargementGoogle"
+        >
           <ion-spinner v-if="chargement" name="dots" />
           <span v-else>Se connecter</span>
         </ion-button>
       </form>
+
+      <div class="separateur"><span>ou</span></div>
+
+      <ion-button
+        expand="block"
+        fill="outline"
+        :disabled="!estConfigure || chargement || chargementGoogle"
+        @click="connexionGoogle"
+      >
+        <ion-spinner v-if="chargementGoogle" name="dots" slot="start" />
+        <ion-icon v-else slot="start" :icon="logoGoogle" />
+        {{ chargementGoogle ? 'Connexion…' : 'Continuer avec Google' }}
+      </ion-button>
 
       <ion-button
         expand="block"
@@ -86,6 +104,7 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonInput,
   IonItem,
   IonList,
@@ -96,18 +115,20 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/vue';
+import { logoGoogle } from 'ionicons/icons';
 
 import { messageErreurAuth, useAuth } from '@/composables/useAuth';
 
 const route = useRoute();
 const router = useRouter();
-const { connexion, reinitialiserMotDePasse, estConfigure } = useAuth();
+const { connexion, connexionAvecGoogle, reinitialiserMotDePasse, estConfigure } = useAuth();
 
 const email = ref('');
 const motDePasse = ref('');
 const erreur = ref<string | null>(null);
 const info = ref<string | null>(null);
 const chargement = ref(false);
+const chargementGoogle = ref(false);
 const envoiReinitialisation = ref(false);
 
 function destination(): string {
@@ -130,6 +151,21 @@ async function soumettre(): Promise<void> {
     erreur.value = messageErreurAuth(e);
   } finally {
     chargement.value = false;
+  }
+}
+
+async function connexionGoogle(): Promise<void> {
+  erreur.value = null;
+  info.value = null;
+  chargementGoogle.value = true;
+
+  try {
+    await connexionAvecGoogle();
+    await router.replace(destination());
+  } catch (e) {
+    erreur.value = messageErreurAuth(e);
+  } finally {
+    chargementGoogle.value = false;
   }
 }
 
@@ -173,6 +209,23 @@ async function motDePasseOublie(): Promise<void> {
 
 .message {
   margin: 0.75rem 0;
+}
+
+.separateur {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: var(--ion-color-medium);
+  font-size: 0.85rem;
+}
+
+.separateur::before,
+.separateur::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ion-color-step-200, #e0e0e0);
 }
 
 .liens p {

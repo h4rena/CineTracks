@@ -1,9 +1,11 @@
 import { FirebaseError } from 'firebase/app';
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
@@ -43,6 +45,18 @@ export function messageErreurAuth(error: unknown): string {
         return 'Le mot de passe doit contenir au moins 6 caractères.';
       case 'auth/email-already-in-use':
         return 'Un compte existe déjà avec cette adresse e-mail.';
+      case 'auth/account-exists-with-different-credential':
+        return 'Un compte existe déjà avec cette adresse e-mail via une autre méthode de connexion.';
+      case 'auth/popup-closed-by-user':
+        return 'La fenêtre Google a été fermée avant la fin de la connexion.';
+      case 'auth/cancelled-popup-request':
+        return 'La connexion Google a été annulée.';
+      case 'auth/popup-blocked':
+        return 'La fenêtre Google a été bloquée. Autorisez les pop-ups de ce site puis réessayez.';
+      case 'auth/unauthorized-domain':
+        return 'Ce domaine n’est pas autorisé dans Firebase Authentication > Domaines autorisés.';
+      case 'auth/operation-not-supported-in-this-environment':
+        return 'La connexion Google n’est pas disponible dans cet environnement. Utilisez e-mail / mot de passe.';
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
@@ -118,6 +132,15 @@ export async function inscription(emailSaisi: string, motDePasse: string): Promi
   await executer(() => createUserWithEmailAndPassword(instance, emailSaisi.trim(), motDePasse));
 }
 
+export async function connexionAvecGoogle(): Promise<void> {
+  const instance = exigerAuth();
+  await executer(async () => {
+    const fournisseur = new GoogleAuthProvider();
+    fournisseur.setCustomParameters({ prompt: 'select_account' });
+    await signInWithPopup(instance, fournisseur);
+  });
+}
+
 export async function deconnexion(): Promise<void> {
   const instance = exigerAuth();
   await executer(() => signOut(instance));
@@ -138,6 +161,7 @@ interface AuthComposable {
   estConfigure: boolean;
   connexion: typeof connexion;
   inscription: typeof inscription;
+  connexionAvecGoogle: typeof connexionAvecGoogle;
   deconnexion: typeof deconnexion;
   reinitialiserMotDePasse: typeof reinitialiserMotDePasse;
 }
@@ -153,6 +177,7 @@ export function useAuth(): AuthComposable {
     estConfigure: estFirebaseConfigure,
     connexion,
     inscription,
+    connexionAvecGoogle,
     deconnexion,
     reinitialiserMotDePasse,
   };
