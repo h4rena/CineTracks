@@ -3,6 +3,7 @@
     <ion-header>
       <ion-toolbar color="primary">
         <ion-title>CineTracks</ion-title>
+        <CompteButton />
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment :value="onglet" @ion-change="changerOnglet">
@@ -47,6 +48,7 @@ import {
   IonToolbar,
 } from '@ionic/vue';
 import type { RefresherCustomEvent } from '@ionic/vue';
+import CompteButton from '@/components/CompteButton.vue';
 import MovieList from '@/components/MovieList.vue';
 import tmdb from '@/services/tmdb';
 import { messageErreur } from '@/utils/erreur';

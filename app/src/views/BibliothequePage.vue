@@ -3,6 +3,7 @@
     <ion-header>
       <ion-toolbar color="primary">
         <ion-title>Ma liste</ion-title>
+        <CompteButton />
       </ion-toolbar>
       <ion-toolbar>
         <ion-segment :value="filtre" @ion-change="changerFiltre">
@@ -68,6 +69,7 @@ import {
   IonToolbar,
 } from '@ionic/vue';
 import { checkmarkCircle, checkmarkCircleOutline, heart, heartOutline, trashOutline } from 'ionicons/icons';
+import CompteButton from '@/components/CompteButton.vue';
 import RatingStars from '@/components/RatingStars.vue';
 import { useBibliotheque } from '@/composables/useBibliotheque';
 import { urlImage } from '@/services/tmdb';

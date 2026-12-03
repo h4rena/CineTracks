@@ -6,6 +6,7 @@
           <ion-back-button default-href="/tabs/decouverte" text="Retour" />
         </ion-buttons>
         <ion-title>Détail du film</ion-title>
+        <CompteButton />
       </ion-toolbar>
     </ion-header>
 
@@ -65,13 +66,15 @@
             <ion-button expand="block" fill="outline" @click="basculerStatut">
               {{ entree.statut === 'vu' ? 'Marquer à voir' : 'Marquer comme vu' }}
             </ion-button>
-            <ion-button expand="block" fill="clear" @click="basculerFavoriEntree(id)">
+            <ion-button expand="block" fill="clear" @click="basculerFavori">
               <ion-icon :icon="entree.favori ? heart : heartOutline" slot="start" />
               {{ entree.favori ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
             </ion-button>
 
             <p class="ion-text-center">Ma note</p>
-            <RatingStars :model-value="entree.note" @update:model-value="noter(film.id, $event)" />
+            <RatingStars :model-value="entree.note" @update:model-value="noterFilm" />
+
+            <ion-button expand="block" fill="outline" router-link="/tabs/bibliotheque">Voir ma liste</ion-button>
           </template>
         </div>
 
@@ -104,8 +107,10 @@ import {
   IonToolbar,
 } from '@ionic/vue';
 import { heart, heartOutline } from 'ionicons/icons';
+import CompteButton from '@/components/CompteButton.vue';
 import MovieList from '@/components/MovieList.vue';
 import RatingStars from '@/components/RatingStars.vue';
+import { useAuthGuard } from '@/composables/useAuthGuard';
 import { useBibliotheque } from '@/composables/useBibliotheque';
 import tmdb, { urlImage } from '@/services/tmdb';
 import { messageErreur } from '@/utils/erreur';
@@ -122,6 +127,7 @@ const chargement = ref(true);
 const erreur = ref<string | null>(null);
 
 const { entrees, estPresent, ajouter, definirStatut, noter, basculerFavori: basculerFavoriEntree } = useBibliotheque();
+const { exigerConnexion } = useAuthGuard();
 const entree = computed(() => entrees.value.find((item) => item.id === id));
 const imageFond = computed(() => urlImage(film.value?.backdrop_path ?? null, 'w780'));
 
@@ -142,13 +148,28 @@ async function charger(): Promise<void> {
   }
 }
 
-function ajouterAListe(): void {
-  if (film.value) ajouter(film.value);
+async function ajouterAListe(): Promise<void> {
+  if (!film.value || !(await exigerConnexion())) return;
+
+  ajouter(film.value);
 }
 
-function basculerStatut(): void {
-  if (!entree.value) return;
+async function basculerStatut(): Promise<void> {
+  if (!entree.value || !(await exigerConnexion())) return;
+
   definirStatut(id, entree.value.statut === 'vu' ? 'a_voir' : 'vu');
+}
+
+async function basculerFavori(): Promise<void> {
+  if (!(await exigerConnexion())) return;
+
+  basculerFavoriEntree(id);
+}
+
+async function noterFilm(note: number | null): Promise<void> {
+  if (!(await exigerConnexion())) return;
+
+  noter(id, note);
 }
 
 onMounted(charger);

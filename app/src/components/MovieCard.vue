@@ -35,6 +35,7 @@ import {
   IonIcon,
 } from '@ionic/vue';
 import { filmOutline, heart, heartOutline } from 'ionicons/icons';
+import { useAuthGuard } from '@/composables/useAuthGuard';
 import { useBibliotheque } from '@/composables/useBibliotheque';
 import { formatNote } from '@/utils/format';
 import { urlImage } from '@/services/tmdb';
@@ -43,12 +44,15 @@ import type { Movie } from '@/types/movie';
 const props = defineProps<{ film: Movie }>();
 
 const { entrees, ajouter, basculerFavori } = useBibliotheque();
+const { exigerConnexion } = useAuthGuard();
 
 const affiche = computed(() => urlImage(props.film.poster_path, 'w342'));
 const annee = computed(() => props.film.release_date.slice(0, 4) || 'Année inconnue');
 const entree = computed(() => entrees.value.find((item) => item.id === props.film.id));
 
-function changerFavori(): void {
+async function changerFavori(): Promise<void> {
+  if (!(await exigerConnexion())) return;
+
   if (!entree.value) ajouter(props.film);
   basculerFavori(props.film.id);
 }
