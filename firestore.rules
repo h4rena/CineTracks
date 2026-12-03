@@ -1,0 +1,18 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function estProprietaire(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Chaque utilisateur ne peut lire et écrire que ses propres données.
+    match /users/{userId} {
+      allow read, write: if estProprietaire(userId);
+
+      match /films/{filmId} {
+        allow read, write: if estProprietaire(userId);
+      }
+    }
+  }
+}
