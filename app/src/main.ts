@@ -4,7 +4,11 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
 
+import { initialiserAuth } from '@/composables/useAuth';
 import { restaurerBibliotheque } from '@/composables/useBibliotheque';
+import { restaurerProfil } from '@/composables/useProfil';
+import { restaurerSocial } from '@/composables/useSocial';
+import { restaurerSuivis } from '@/composables/useSuivis';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/vue/css/core.css';
@@ -38,6 +42,13 @@ import './theme/variables.css';
 
 const app = createApp(App).use(IonicVue).use(router);
 
-Promise.all([router.isReady(), restaurerBibliotheque()]).then(() => {
+Promise.all([
+  router.isReady(),
+  initialiserAuth(),
+  restaurerBibliotheque(),
+  restaurerSuivis(),
+  restaurerProfil(),
+  restaurerSocial(),
+]).then(() => {
   app.mount('#app');
 });
