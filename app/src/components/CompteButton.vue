@@ -4,7 +4,7 @@
       <ion-button fill="clear" size="small" @click="deconnecterEtRevenir">Déconnexion</ion-button>
     </template>
     <template v-else>
-      <ion-button fill="clear" size="small" router-link="/login">Sign in</ion-button>
+      <ion-button fill="clear" size="small" router-link="/connexion">Sign in</ion-button>
       <ion-button fill="clear" size="small" router-link="/inscription">Sign up</ion-button>
     </template>
   </ion-buttons>
@@ -14,13 +14,13 @@
 import { IonButton, IonButtons } from '@ionic/vue';
 import { useRouter } from 'vue-router';
 
-import { useFirebase } from '@/composables/useFirebase';
+import { useAuth } from '@/composables/useAuth';
 
 const router = useRouter();
-const { estConnecte, deconnecter } = useFirebase();
+const { estConnecte, deconnexion } = useAuth();
 
 async function deconnecterEtRevenir(): Promise<void> {
-  await deconnecter();
+  await deconnexion();
   await router.replace('/tabs/decouverte');
 }
 </script>

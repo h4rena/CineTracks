@@ -50,13 +50,11 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/login',
-    name: 'login',
-    component: () => import('@/views/LoginPage.vue'),
+    redirect: (to) => ({ path: '/connexion', query: to.query }),
   },
   {
-    path: '/inscription',
-    name: 'inscription',
-    component: () => import('@/views/RegisterPage.vue'),
+    path: '/register',
+    redirect: (to) => ({ path: '/inscription', query: to.query }),
   },
 ];
 

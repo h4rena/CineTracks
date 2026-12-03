@@ -1,6 +1,6 @@
 import { useRoute, useRouter } from 'vue-router';
 
-import { attendreAuthentification, useFirebase } from '@/composables/useFirebase';
+import { estConnecte, initialiserAuth } from '@/composables/useAuth';
 
 interface AuthGuard {
   exigerConnexion: () => Promise<boolean>;
@@ -10,13 +10,12 @@ interface AuthGuard {
 export function useAuthGuard(): AuthGuard {
   const route = useRoute();
   const router = useRouter();
-  const { estConnecte } = useFirebase();
 
   async function exigerConnexion(): Promise<boolean> {
-    await attendreAuthentification();
+    await initialiserAuth();
     if (estConnecte.value) return true;
 
-    await router.replace({ name: 'login', query: { redir: route.fullPath } });
+    await router.replace({ path: '/connexion', query: { redirection: route.fullPath } });
     return false;
   }
 

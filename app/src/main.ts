@@ -6,7 +6,6 @@ import router from './router';
 
 import { initialiserAuth } from '@/composables/useAuth';
 import { restaurerBibliotheque } from '@/composables/useBibliotheque';
-import { initialiserFirebase } from '@/composables/useFirebase';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/vue/css/core.css';

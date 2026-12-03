@@ -42,7 +42,9 @@
               autocomplete="new-password"
               helper-text="6 caractères minimum"
               required
-            />
+            >
+              <ion-input-password-toggle slot="end" />
+            </ion-input>
           </ion-item>
           <ion-item>
             <ion-input
@@ -52,7 +54,9 @@
               label-placement="stacked"
               autocomplete="new-password"
               required
-            />
+            >
+              <ion-input-password-toggle slot="end" />
+            </ion-input>
           </ion-item>
         </ion-list>
 
@@ -105,6 +109,7 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
+  IonInputPasswordToggle,
   IonItem,
   IonList,
   IonNote,
