@@ -1,28 +1,267 @@
 /*
- * Charte CineTracks : rouge cinéma + doré, avec mode sombre système.
- * Ionic applique ces variables à tous ses composants (color="primary"...).
+ * Charte CineTracks — inspirée de la maquette fournie, adaptée à Ionic Vue.
+ * Palette sombre cinéma : fond profond, cartes anthracite, accent doré.
  */
 :root {
-  --ion-color-primary: #c5122d;
-  --ion-color-primary-rgb: 197, 18, 45;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #ad1027;
-  --ion-color-primary-tint: #cb2a42;
+  --ct-bg: #14121a;
+  --ct-surface: #1f1c27;
+  --ct-surface-2: #2c2836;
+  --ct-surface-3: #353141;
+  --ct-text: #f4f1ea;
+  --ct-muted: #a9a3b5;
+  --ct-dim: #6f6979;
+  --ct-gold: #f2b84b;
+  --ct-gold-soft: rgba(242, 184, 75, 0.16);
+  --ct-accent: #c4553b;
+  --ct-accent-soft: rgba(196, 85, 59, 0.16);
+  --ct-violet: #8a6fd1;
+  --ct-teal: #2f7f8c;
+  --ct-border: rgba(255, 255, 255, 0.08);
+  --ct-radius: 18px;
+  --ct-radius-sm: 12px;
 
-  --ion-color-secondary: #f5c518;
-  --ion-color-secondary-rgb: 245, 197, 24;
-  --ion-color-secondary-contrast: #1a1a1a;
-  --ion-color-secondary-contrast-rgb: 26, 26, 26;
-  --ion-color-secondary-shade: #d7ad16;
-  --ion-color-secondary-tint: #f6cb30;
+  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  --ion-background-color: #101014;
-  --ion-background-color-rgb: 16, 16, 20;
-  --ion-text-color: #f4f4f6;
-  --ion-text-color-rgb: 244, 244, 246;
+  --ion-color-primary: #f2b84b;
+  --ion-color-primary-rgb: 242, 184, 75;
+  --ion-color-primary-contrast: #14121a;
+  --ion-color-primary-contrast-rgb: 20, 18, 26;
+  --ion-color-primary-shade: #d5a242;
+  --ion-color-primary-tint: #f3bf5d;
 
-  --ion-item-background: #1a1a21;
-  --ion-card-background: #1a1a21;
-  --ion-toolbar-background: #16161c;
+  --ion-color-secondary: #8a6fd1;
+  --ion-color-secondary-rgb: 138, 111, 209;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #7962b8;
+  --ion-color-secondary-tint: #967dd6;
+
+  --ion-color-tertiary: #2f7f8c;
+  --ion-color-tertiary-rgb: 47, 127, 140;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #29707b;
+  --ion-color-tertiary-tint: #448c98;
+
+  --ion-color-success: #44b07b;
+  --ion-color-success-rgb: 68, 176, 123;
+  --ion-color-success-contrast: #14121a;
+
+  --ion-color-warning: #f2b84b;
+  --ion-color-warning-rgb: 242, 184, 75;
+  --ion-color-warning-contrast: #14121a;
+
+  --ion-color-danger: #e0655a;
+  --ion-color-danger-rgb: 224, 101, 90;
+  --ion-color-danger-contrast: #ffffff;
+
+  --ion-color-medium: #a9a3b5;
+  --ion-color-medium-rgb: 169, 163, 181;
+  --ion-color-medium-contrast: #14121a;
+
+  --ion-color-light: #2c2836;
+  --ion-color-light-rgb: 44, 40, 54;
+  --ion-color-light-contrast: #f4f1ea;
+
+  --ion-background-color: #14121a;
+  --ion-background-color-rgb: 20, 18, 26;
+  --ion-text-color: #f4f1ea;
+  --ion-text-color-rgb: 244, 241, 234;
+
+  --ion-toolbar-background: rgba(20, 18, 26, 0.92);
+  --ion-toolbar-color: #f4f1ea;
+  --ion-item-background: transparent;
+  --ion-card-background: #1f1c27;
+
+  --ion-tab-bar-background: rgba(31, 28, 39, 0.96);
+  --ion-tab-bar-color: #a9a3b5;
+  --ion-tab-bar-color-selected: #f2b84b;
+  --ion-tab-bar-border-color: rgba(255, 255, 255, 0.06);
+
+  --ion-border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Base */
+body {
+  background: var(--ct-bg);
+}
+
+ion-content {
+  --background: linear-gradient(180deg, #181520 0%, var(--ct-bg) 100%);
+}
+
+ion-header ion-toolbar:first-of-type {
+  --background: rgba(20, 18, 26, 0.88);
+  --border-color: transparent;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+ion-title {
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+ion-toolbar {
+  --min-height: 56px;
+}
+
+ion-card {
+  border-radius: var(--ct-radius);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--ct-border);
+}
+
+ion-button {
+  --border-radius: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+ion-button[fill='clear'] {
+  --color: var(--ct-muted);
+}
+
+ion-segment {
+  --background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  padding: 3px;
+  overflow: hidden;
+}
+
+ion-segment-button {
+  --background: transparent;
+  --background-checked: var(--ct-gold);
+  --background-hover: rgba(255, 255, 255, 0.05);
+  --background-hover-opacity: 1;
+  --background-activated: rgba(242, 184, 75, 0.18);
+  --color: #cfc9da;
+  --color-checked: #14121a;
+  --indicator-color: var(--ct-gold);
+  --indicator-color-checked: var(--ct-gold);
+  --ripple-color: rgba(242, 184, 75, 0.25);
+  --border-radius: 11px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  min-height: 40px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Permet aux 4 filtres de « Ma liste » de tenir sur un petit écran. */
+ion-segment-button.in-segment {
+  min-width: 0;
+}
+
+ion-segment-button::part(native) {
+  border-radius: 11px;
+}
+
+/* Rend l'indicateur actif pleine hauteur (pastille dorée) au lieu du trait de 2 px. */
+ion-segment-button::part(indicator) {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+ion-segment-button::part(indicator-background) {
+  height: 100%;
+  background: var(--ct-gold);
+  box-shadow: 0 4px 14px rgba(242, 184, 75, 0.25);
+}
+
+/* :not(.ion-color) donne assez de spécificité pour battre les styles Ionic par défaut. */
+ion-searchbar:not(.ion-color) {
+  --background: rgba(255, 255, 255, 0.06);
+  --border-radius: 14px;
+  --box-shadow: none;
+  --color: var(--ct-text);
+  --placeholder-color: var(--ct-muted);
+  --placeholder-opacity: 1;
+  --icon-color: var(--ct-muted);
+  --clear-button-color: var(--ct-muted);
+  --cancel-button-color: var(--ct-gold);
+  padding-inline: 12px;
+}
+
+ion-item {
+  --background: transparent;
+  --border-color: rgba(255, 255, 255, 0.06);
+  --color: var(--ct-text);
+  --highlight-color-focused: var(--ct-gold);
+}
+
+ion-input,
+ion-textarea {
+  --color: var(--ct-text);
+  --placeholder-color: var(--ct-dim);
+  --highlight-color-focused: var(--ct-gold);
+}
+
+ion-list {
+  background: transparent;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+ion-badge {
+  --background: var(--ct-gold);
+  --color: #14121a;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 4px 7px;
+}
+
+ion-spinner {
+  --color: var(--ct-gold);
+}
+
+ion-back-button {
+  --color: var(--ct-text);
+}
+
+ion-tab-bar {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  height: 64px;
+}
+
+ion-tab-button {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+ion-tab-button.tab-selected ion-icon {
+  filter: drop-shadow(0 0 10px rgba(242, 184, 75, 0.35));
+}
+
+/* Utilitaires */
+.page-section-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ct-text);
+  margin: 0 0 0.75rem;
+}
+
+.ct-muted {
+  color: var(--ct-muted);
+}
+
+.ct-empty {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--ct-muted);
+}
+
+.ct-empty p {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
 }

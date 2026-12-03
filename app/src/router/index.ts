@@ -33,6 +33,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/DecouvertePage.vue'),
       },
       {
+        path: 'a-venir',
+        component: () => import('@/views/AvenirPage.vue'),
+      },
+      {
         path: 'recherche',
         component: () => import('@/views/RecherchePage.vue'),
       },
@@ -42,11 +46,25 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/BibliothequePage.vue'),
         meta: { requiertAuth: true },
       },
+      {
+        path: 'social',
+        component: () => import('@/views/SocialPage.vue'),
+      },
+      {
+        path: 'profil',
+        component: () => import('@/views/ProfilPage.vue'),
+      },
     ],
   },
   {
     path: '/movie/:id',
     component: () => import('@/views/MovieDetailPage.vue'),
+    meta: { typeMedia: 'film' },
+  },
+  {
+    path: '/serie/:id',
+    component: () => import('@/views/MovieDetailPage.vue'),
+    meta: { typeMedia: 'serie' },
   },
   {
     path: '/login',
