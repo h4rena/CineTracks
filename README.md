@@ -4,7 +4,7 @@ Application mobile de suivi de films et séries : découvrir des films, recherch
 
 ![Animation CineTracks : bandeau de cinéma et notation par étoiles](docs/cinetracks-demo.gif)
 
-Le projet a été généré à neuf avec le template Ionic Vue `tabs`. Firebase sera utilisé pour l'authentification et la synchronisation de la bibliothèque.
+Le projet a été généré à neuf avec le template Ionic Vue `tabs`. Firebase est utilisé pour l'authentification et la synchronisation de la bibliothèque, avec un repli local lorsque la configuration n'est pas renseignée.
 
 ## 1. État actuel
 
@@ -12,10 +12,10 @@ Le projet a été généré à neuf avec le template Ionic Vue `tabs`. Firebase 
 |---|---|
 | `app/` | Application Ionic Vue : MVP découverte + recherche + détails + liste locale |
 | `api/` | API proxy TMDB autonome (Node/Express), lancée indépendamment de l'app |
-| Firebase | À intégrer : authentification et synchronisation de la bibliothèque |
+| Firebase | Authentification et synchronisation Firestore de la bibliothèque |
 | `README.md` | Documentation en cours |
 
-MVP en place : films populaires et tendances, recherche (debounce 250 ms), page détail (infos, genres, films similaires), liste locale persistée avec favoris, statut et note sur 5 étoiles.
+MVP en place : films populaires et tendances, recherche (debounce 250 ms), page détail (infos, genres, films similaires), liste persistée localement avec favoris, statut et note sur 5 étoiles, comptes Firebase et synchronisation Firestore.
 
 ## 2. Stack technique
 
@@ -31,8 +31,8 @@ MVP en place : films populaires et tendances, recherche (debounce 250 ms), page 
 | ESLint / Prettier / vue-tsc | Qualité et typage |
 | Node.js + Express | API proxy TMDB autonome (`api/`) |
 | TMDB API | Catalogue de films (appelée uniquement par l'API) |
-| Firebase Authentication | Comptes utilisateurs (à intégrer) |
-| Cloud Firestore | Bibliothèque synchronisée (à intégrer) |
+| Firebase Authentication | Comptes utilisateurs (e-mail / mot de passe) |
+| Cloud Firestore | Bibliothèque synchronisée par utilisateur |
 
 Node.js >= 22.12 requis. Capacitor est volontairement épinglé en **8.5.3** : la version 9 générée par le CLI exige Node >= 24.
 
@@ -47,17 +47,24 @@ CineTracks/
 │   │   │   ├── MovieList.vue        # chargement / erreur / vide / grille
 │   │   │   └── RatingStars.vue      # note sur 5 étoiles
 │   │   ├── composables/
-│   │   │   └── useBibliotheque.ts   # état partagé + persistance
+│   │   │   ├── useAuth.ts           # session Firebase Auth
+│   │   │   └── useBibliotheque.ts   # état partagé, cache + synchronisation
 │   │   ├── services/
+│   │   │   ├── firebase.ts          # initialisation Firebase
+│   │   │   ├── bibliothequeFirestore.ts # lecture/écriture Firestore
 │   │   │   ├── tmdb.ts              # client de l'API CineTracks + ErreurApi + urlImage
 │   │   │   └── stockage.ts          # Preferences avec validation JSON
-│   │   ├── types/movie.ts
+│   │   ├── types/
+│   │   │   ├── bibliotheque.ts
+│   │   │   └── movie.ts
 │   │   ├── utils/{format,erreur}.ts
 │   │   ├── views/
 │   │   │   ├── TabsPage.vue
 │   │   │   ├── DecouvertePage.vue
 │   │   │   ├── RecherchePage.vue
 │   │   │   ├── BibliothequePage.vue
+│   │   │   ├── ConnexionPage.vue
+│   │   │   ├── InscriptionPage.vue
 │   │   │   └── MovieDetailPage.vue
 │   │   ├── router/index.ts
 │   │   ├── theme/variables.css
@@ -79,6 +86,9 @@ CineTracks/
 │   └── package.json
 ├── docs/
 │   └── cinetracks-demo.gif          # animation affichée en haut du README
+├── firebase.json                    # configuration Firebase CLI
+├── firestore.rules                  # règles de sécurité Firestore
+├── firestore.indexes.json
 └── README.md
 ```
 
@@ -96,7 +106,7 @@ npm run dev              # http://localhost:3000
 # Terminal 2 — application
 cd app
 npm install
-cp .env.example .env     # VITE_API_URL=http://localhost:3000
+cp .env.example .env     # VITE_API_URL + configuration Firebase
 npm run dev              # http://localhost:8100
 ```
 
@@ -147,15 +157,23 @@ Routes exposées par l'API : `/api/movies/popular`, `/api/movies/trending`, `/ap
 
 Détails de l'API (configuration, routes, tests) : [`api/README.md`](api/README.md).
 
-## 6. Firebase (à intégrer)
+## 6. Firebase (Authentication + Firestore)
 
-Firebase est requis pour le projet : authentification des utilisateurs et synchronisation de leur bibliothèque.
+Firebase gère les comptes utilisateurs et la synchronisation de la bibliothèque. L'intégration est en place dans `app/` :
 
-### Configuration à faire dans la console Firebase
+- `services/firebase.ts` initialise `firebase/app`, `firebase/auth` et `firebase/firestore` à partir des variables `VITE_FIREBASE_*` ;
+- `composables/useAuth.ts` expose la session (`utilisateur`, `uid`, `email`, connexion, inscription, déconnexion, réinitialisation du mot de passe) ;
+- `views/ConnexionPage.vue` et `views/InscriptionPage.vue` fournissent les écrans d'authentification ;
+- `router/index.ts` protège `/tabs/bibliotheque` : un utilisateur non connecté est redirigé vers `/connexion` ;
+- `services/bibliothequeFirestore.ts` et `composables/useBibliotheque.ts` synchronisent la liste, `Preferences` restant le cache hors ligne ;
+- `firestore.rules` limite chaque utilisateur à ses propres données.
 
-- [ ] Créer un projet Firebase et y ajouter une application Web.
-- [ ] Activer **Authentication** (méthode e-mail / mot de passe pour le MVP) et **Cloud Firestore**.
-- [ ] Copier la configuration Web dans `app/.env` :
+### Configuration dans la console Firebase
+
+1. Créer un projet Firebase et y ajouter une application Web.
+2. Activer **Authentication > Sign-in method > E-mail / mot de passe**.
+3. Créer une base **Cloud Firestore**.
+4. Copier la configuration Web dans `app/.env` :
 
 ```dotenv
 VITE_FIREBASE_API_KEY=...
@@ -166,19 +184,35 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
 ```
 
-- [ ] Installer le SDK : `npm install firebase`.
-- [ ] Créer `src/services/firebase.ts` (initialisation) et `src/composables/useAuth.ts` (session).
-- [ ] Ajouter les écrans connexion / inscription et protéger la page « Ma liste ».
-- [ ] Écrire les règles de sécurité Firestore : chaque utilisateur ne lit et n'écrit que ses propres données.
-- [ ] Synchroniser la bibliothèque locale avec Firestore en gardant `Preferences` comme cache hors ligne.
+5. Redémarrer `npm run dev`.
 
-Structure Firestore proposée :
+Tant que ces variables sont absentes, l'application démarre en **mode local** : la bibliothèque reste dans `Preferences`, les écrans de connexion affichent un avertissement et la page « Ma liste » reste accessible sans compte.
+
+### Règles de sécurité Firestore
+
+Le fichier [`firestore.rules`](firestore.rules) autorise uniquement :
+
+```text
+users/{uid}/films/{movieId}
+```
+
+en lecture et écriture lorsque `request.auth.uid == uid`. Déploiement :
+
+```bash
+npm install -g firebase-tools   # une seule fois
+firebase login
+firebase use --add              # sélectionner le projet Firebase
+firebase deploy --only firestore:rules
+```
+
+Structure des documents :
 
 ```text
 users/
   {uid}/
     films/
       {movieId}/
+        id
         titre
         affiche
         statut            # 'a_voir' | 'vu'
@@ -187,6 +221,15 @@ users/
         ajouteLe
         misAJourLe
 ```
+
+### Fonctionnement de la synchronisation
+
+- Cache local par utilisateur : `cinetracks.bibliotheque.<uid>` ; les ajouts sans compte utilisent `cinetracks.bibliotheque`.
+- Au démarrage, le cache est chargé immédiatement, puis `onSnapshot` écoute la collection Firestore.
+- Chaque ajout, changement de statut, note ou favori est écrit dans Firestore ; une suppression supprime le document.
+- Au premier instantané, la version la plus récente (`misAJourLe`) est conservée par film ; les entrées absentes du cloud sont envoyées.
+- Les films ajoutés sans compte sont migrés vers le compte à la connexion, puis le cache invité est vidé.
+- En cas d'échec réseau, la liste reste utilisable localement et un message est affiché dans « Ma liste ».
 
 La configuration Web Firebase est publique côté client : la sécurité repose sur les règles Firestore, pas sur le fait de cacher ces valeurs.
 
@@ -218,13 +261,16 @@ Le dossier `app/android/` est généré par Capacitor : il ne faut pas modifier 
 
 ## 8. Données locales
 
-`useBibliotheque.ts` stocke une entrée par film dans `Preferences` sous la clé `cinetracks.bibliotheque` :
+`useBibliotheque.ts` stocke une entrée par film dans `Preferences` :
+
+- `cinetracks.bibliotheque.<uid>` pour un utilisateur connecté ;
+- `cinetracks.bibliotheque` pour le mode invité (migré vers le compte à la connexion).
 
 ```text
-{ id, titre, affiche, note: number|null, favori: boolean, statut: 'a_voir'|'vu', ajouteLe }
+{ id, titre, affiche, note: number|null, favori: boolean, statut: 'a_voir'|'vu', ajouteLe, misAJourLe? }
 ```
 
-La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) et une sauvegarde automatique est déclenchée par un `watch` profond. `main.ts` attend la restauration avant de monter l'application.
+La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) et une sauvegarde automatique est déclenchée par un `watch` profond. `main.ts` attend `initialiserAuth()` et `restaurerBibliotheque()` avant de monter l'application. Firestore active aussi `persistentLocalCache` (IndexedDB) en complément du cache `Preferences`.
 
 ## 9. Choix techniques
 
@@ -235,11 +281,15 @@ La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) e
 - La recherche annule les réponses périmées via un identifiant de requête (évite les résultats parasites en cas de saisie rapide).
 - Les pages utilisent les gestes Ionic : `ion-refresher`, `ion-segment`, `ion-searchbar`, `ion-back-button`.
 - Pallier l'absence d'affiche TMDB par un bloc texte dans `MovieCard.vue`.
+- Firebase est optionnel au démarrage : sans variables `VITE_FIREBASE_*`, l'app continue en mode local et le routeur ne bloque pas « Ma liste ».
+- La synchronisation utilise un `onSnapshot` Firestore par utilisateur ; les écritures sont faites document par document pour rester réactives.
+- Le premier instantané fusionne cloud et cache local (Firestore prioritaire), puis Firestore devient la source de vérité.
+- La session Firebase est initialisée une seule fois (promesse partagée) entre `main.ts` et le garde du routeur.
 
 ## 10. Suite du projet (hors MVP)
 
 - [x] **Isoler l'API** : proxy TMDB autonome dans `api/`, clé côté serveur, lancement séparé.
-- [ ] **Intégrer Firebase** : Authentication puis synchronisation Firestore de la bibliothèque (voir section 6).
+- [x] **Intégrer Firebase** : Authentication, écrans connexion / inscription, protection de « Ma liste », règles Firestore et synchronisation de la bibliothèque (voir section 6).
 - [ ] Statistiques (films vus, note moyenne) et filtres avancés.
 - [ ] Stockage hors ligne SQLite et synchronisation.
 - [ ] Build Android avec Android Studio (`npx cap add android`, `npx cap sync`) et test sur émulateur / appareil.

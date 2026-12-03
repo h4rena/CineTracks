@@ -4,6 +4,7 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
 
+import { initialiserAuth } from '@/composables/useAuth';
 import { restaurerBibliotheque } from '@/composables/useBibliotheque';
 import { initialiserFirebase } from '@/composables/useFirebase';
 
@@ -39,8 +40,6 @@ import './theme/variables.css';
 
 const app = createApp(App).use(IonicVue).use(router);
 
-initialiserFirebase();
-
-Promise.all([router.isReady(), restaurerBibliotheque()]).then(() => {
+Promise.all([router.isReady(), initialiserAuth(), restaurerBibliotheque()]).then(() => {
   app.mount('#app');
 });

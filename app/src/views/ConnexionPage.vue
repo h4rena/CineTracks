@@ -1,0 +1,181 @@
+<template>
+  <ion-page>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-buttons slot="start">
+          <ion-back-button default-href="/tabs/decouverte" text="Retour" />
+        </ion-buttons>
+        <ion-title>Connexion</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+      <div class="entete ion-text-center">
+        <h1>CineTracks</h1>
+        <p>Connectez-vous pour retrouver votre liste sur tous vos appareils.</p>
+      </div>
+
+      <ion-note v-if="!estConfigure" color="warning" class="ion-padding-bottom ion-text-center config">
+        Firebase n’est pas configuré. Renseignez les variables <code>VITE_FIREBASE_*</code> dans <code>app/.env</code>,
+        puis redémarrez l’application.
+      </ion-note>
+
+      <form @submit.prevent="soumettre">
+        <ion-list>
+          <ion-item>
+            <ion-input
+              v-model="email"
+              type="email"
+              label="E-mail"
+              label-placement="stacked"
+              autocomplete="email"
+              inputmode="email"
+              required
+            />
+          </ion-item>
+          <ion-item>
+            <ion-input
+              v-model="motDePasse"
+              type="password"
+              label="Mot de passe"
+              label-placement="stacked"
+              autocomplete="current-password"
+              required
+            />
+          </ion-item>
+        </ion-list>
+
+        <ion-text v-if="erreur" color="danger">
+          <p class="message">{{ erreur }}</p>
+        </ion-text>
+        <ion-text v-if="info" color="success">
+          <p class="message">{{ info }}</p>
+        </ion-text>
+
+        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="!estConfigure || chargement">
+          <ion-spinner v-if="chargement" name="dots" />
+          <span v-else>Se connecter</span>
+        </ion-button>
+      </form>
+
+      <ion-button
+        expand="block"
+        fill="clear"
+        :disabled="!estConfigure || envoiReinitialisation"
+        @click="motDePasseOublie"
+      >
+        Mot de passe oublié ?
+      </ion-button>
+
+      <div class="liens ion-text-center">
+        <p>Pas encore de compte ?</p>
+        <ion-button router-link="/inscription">Créer un compte</ion-button>
+      </div>
+
+      <ion-button expand="block" fill="outline" router-link="/tabs/decouverte">Continuer sans compte</ion-button>
+    </ion-content>
+  </ion-page>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonInput,
+  IonItem,
+  IonList,
+  IonNote,
+  IonPage,
+  IonSpinner,
+  IonText,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/vue';
+
+import { messageErreurAuth, useAuth } from '@/composables/useAuth';
+
+const route = useRoute();
+const router = useRouter();
+const { connexion, reinitialiserMotDePasse, estConfigure } = useAuth();
+
+const email = ref('');
+const motDePasse = ref('');
+const erreur = ref<string | null>(null);
+const info = ref<string | null>(null);
+const chargement = ref(false);
+const envoiReinitialisation = ref(false);
+
+function destination(): string {
+  const redirection = route.query.redirection;
+  if (typeof redirection === 'string' && redirection.startsWith('/') && !redirection.startsWith('//')) {
+    return redirection;
+  }
+  return '/tabs/bibliotheque';
+}
+
+async function soumettre(): Promise<void> {
+  erreur.value = null;
+  info.value = null;
+  chargement.value = true;
+
+  try {
+    await connexion(email.value, motDePasse.value);
+    await router.replace(destination());
+  } catch (e) {
+    erreur.value = messageErreurAuth(e);
+  } finally {
+    chargement.value = false;
+  }
+}
+
+async function motDePasseOublie(): Promise<void> {
+  erreur.value = null;
+  info.value = null;
+
+  if (!email.value.trim()) {
+    erreur.value = 'Saisissez votre adresse e-mail pour recevoir le lien de réinitialisation.';
+    return;
+  }
+
+  envoiReinitialisation.value = true;
+  try {
+    await reinitialiserMotDePasse(email.value);
+    info.value = 'Un e-mail de réinitialisation a été envoyé si ce compte existe.';
+  } catch (e) {
+    erreur.value = messageErreurAuth(e);
+  } finally {
+    envoiReinitialisation.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.entete h1 {
+  margin-bottom: 0.25rem;
+  font-size: 1.8rem;
+}
+
+.entete p {
+  margin-top: 0;
+  color: var(--ion-color-medium);
+}
+
+.config {
+  display: block;
+  margin: 0 auto 1rem;
+  max-width: 28rem;
+}
+
+.message {
+  margin: 0.75rem 0;
+}
+
+.liens p {
+  color: var(--ion-color-medium);
+}
+</style>

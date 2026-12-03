@@ -1,13 +1,24 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
-import { attendreAuthentification, useFirebase } from '@/composables/useFirebase';
+import { estConnecte, initialiserAuth } from '@/composables/useAuth';
+import { estFirebaseConfigure } from '@/services/firebase';
 import TabsPage from '@/views/TabsPage.vue';
 
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     redirect: '/tabs/decouverte',
+  },
+  {
+    path: '/connexion',
+    component: () => import('@/views/ConnexionPage.vue'),
+    meta: { inviteSeulement: true },
+  },
+  {
+    path: '/inscription',
+    component: () => import('@/views/InscriptionPage.vue'),
+    meta: { inviteSeulement: true },
   },
   {
     path: '/tabs/',
@@ -29,6 +40,7 @@ const routes: RouteRecordRaw[] = [
         path: 'bibliotheque',
         name: 'bibliotheque',
         component: () => import('@/views/BibliothequePage.vue'),
+        meta: { requiertAuth: true },
       },
     ],
   },
@@ -54,13 +66,20 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (to.name !== 'bibliotheque') return true;
+  // Sans configuration Firebase, l'application reste utilisable en mode local.
+  if (!estFirebaseConfigure) return true;
 
-  await attendreAuthentification();
-  const { estConnecte } = useFirebase();
-  if (estConnecte.value) return true;
+  await initialiserAuth();
 
-  return { name: 'login', query: { redir: to.fullPath } };
+  if (to.meta.requiertAuth && !estConnecte.value) {
+    return { path: '/connexion', query: { redirection: to.fullPath } };
+  }
+
+  if (to.meta.inviteSeulement && estConnecte.value) {
+    return { path: '/tabs/bibliotheque' };
+  }
+
+  return true;
 });
 
 export default router;
