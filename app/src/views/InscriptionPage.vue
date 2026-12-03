@@ -60,11 +60,29 @@
           <p class="message">{{ erreur }}</p>
         </ion-text>
 
-        <ion-button expand="block" type="submit" class="ion-margin-top" :disabled="!estConfigure || chargement">
+        <ion-button
+          expand="block"
+          type="submit"
+          class="ion-margin-top"
+          :disabled="!estConfigure || chargement || chargementGoogle"
+        >
           <ion-spinner v-if="chargement" name="dots" />
           <span v-else>Créer mon compte</span>
         </ion-button>
       </form>
+
+      <div class="separateur"><span>ou</span></div>
+
+      <ion-button
+        expand="block"
+        fill="outline"
+        :disabled="!estConfigure || chargement || chargementGoogle"
+        @click="connexionGoogle"
+      >
+        <ion-spinner v-if="chargementGoogle" name="dots" slot="start" />
+        <ion-icon v-else slot="start" :icon="logoGoogle" />
+        {{ chargementGoogle ? 'Connexion…' : 'Continuer avec Google' }}
+      </ion-button>
 
       <div class="liens ion-text-center">
         <p>Déjà un compte ?</p>
@@ -85,6 +103,7 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonInput,
   IonItem,
   IonList,
@@ -95,18 +114,20 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/vue';
+import { logoGoogle } from 'ionicons/icons';
 
 import { messageErreurAuth, useAuth } from '@/composables/useAuth';
 
 const route = useRoute();
 const router = useRouter();
-const { inscription, estConfigure } = useAuth();
+const { inscription, connexionAvecGoogle, estConfigure } = useAuth();
 
 const email = ref('');
 const motDePasse = ref('');
 const confirmation = ref('');
 const erreur = ref<string | null>(null);
 const chargement = ref(false);
+const chargementGoogle = ref(false);
 
 function destination(): string {
   const redirection = route.query.redirection;
@@ -114,6 +135,20 @@ function destination(): string {
     return redirection;
   }
   return '/tabs/bibliotheque';
+}
+
+async function connexionGoogle(): Promise<void> {
+  erreur.value = null;
+  chargementGoogle.value = true;
+
+  try {
+    await connexionAvecGoogle();
+    await router.replace(destination());
+  } catch (e) {
+    erreur.value = messageErreurAuth(e);
+  } finally {
+    chargementGoogle.value = false;
+  }
 }
 
 async function soumettre(): Promise<void> {
@@ -160,6 +195,23 @@ async function soumettre(): Promise<void> {
 
 .message {
   margin: 0.75rem 0;
+}
+
+.separateur {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: var(--ion-color-medium);
+  font-size: 0.85rem;
+}
+
+.separateur::before,
+.separateur::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ion-color-step-200, #e0e0e0);
 }
 
 .liens p {
