@@ -151,19 +151,11 @@ Détails de l'API (configuration, routes, tests) : [`api/README.md`](api/README.
 
 Firebase est requis pour le projet : authentification des utilisateurs et synchronisation de leur bibliothèque.
 
-- `services/firebase.ts` initialise `firebase/app`, `firebase/auth` et `firebase/firestore` à partir des variables `VITE_FIREBASE_*` ;
-- `composables/useAuth.ts` expose la session (`utilisateur`, `uid`, `email`, connexion, inscription, déconnexion, réinitialisation du mot de passe) ;
-- `views/ConnexionPage.vue` et `views/InscriptionPage.vue` fournissent les écrans d'authentification ;
-- `router/index.ts` protège `/tabs/bibliotheque` : un utilisateur non connecté est redirigé vers `/connexion` ;
-- `services/bibliothequeFirestore.ts` et `composables/useBibliotheque.ts` synchronisent la liste, `Preferences` restant le cache hors ligne ;
-- `firestore.rules` limite chaque utilisateur à ses propres données.
+### Configuration à faire dans la console Firebase
 
-### Configuration dans la console Firebase
-
-1. Créer un projet Firebase et y ajouter une application Web.
-2. Activer **Authentication > Sign-in method > E-mail / mot de passe**.
-3. Créer une base **Cloud Firestore**.
-4. Copier la configuration Web dans `app/.env` :
+- [ ] Créer un projet Firebase et y ajouter une application Web.
+- [ ] Activer **Authentication** (méthode e-mail / mot de passe pour le MVP) et **Cloud Firestore**.
+- [ ] Copier la configuration Web dans `app/.env` :
 
 ```dotenv
 VITE_FIREBASE_API_KEY=...
@@ -174,7 +166,11 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
 ```
 
-5. Redémarrer `npm run dev`.
+- [ ] Installer le SDK : `npm install firebase`.
+- [ ] Créer `src/services/firebase.ts` (initialisation) et `src/composables/useAuth.ts` (session).
+- [ ] Ajouter les écrans connexion / inscription et protéger la page « Ma liste ».
+- [ ] Écrire les règles de sécurité Firestore : chaque utilisateur ne lit et n'écrit que ses propres données.
+- [ ] Synchroniser la bibliothèque locale avec Firestore en gardant `Preferences` comme cache hors ligne.
 
 Structure Firestore proposée :
 
@@ -239,10 +235,6 @@ La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) e
 - La recherche annule les réponses périmées via un identifiant de requête (évite les résultats parasites en cas de saisie rapide).
 - Les pages utilisent les gestes Ionic : `ion-refresher`, `ion-segment`, `ion-searchbar`, `ion-back-button`.
 - Pallier l'absence d'affiche TMDB par un bloc texte dans `MovieCard.vue`.
-- Firebase est optionnel au démarrage : sans variables `VITE_FIREBASE_*`, l'app continue en mode local et le routeur ne bloque pas « Ma liste ».
-- La synchronisation utilise un `onSnapshot` Firestore par utilisateur ; les écritures sont faites document par document pour rester réactives.
-- Le premier instantané fusionne cloud et cache local (Firestore prioritaire), puis Firestore devient la source de vérité.
-- La session Firebase est initialisée une seule fois (promesse partagée) entre `main.ts` et le garde du routeur.
 
 ## 10. Suite du projet (hors MVP)
 

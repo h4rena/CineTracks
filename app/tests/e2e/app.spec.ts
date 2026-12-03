@@ -6,6 +6,7 @@ test('visits the app root url', async ({ page }) => {
 });
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 
 test('affiche les écrans de connexion et d’inscription', async ({ page }) => {
   await page.goto('/connexion');
@@ -16,6 +17,8 @@ test('affiche les écrans de connexion et d’inscription', async ({ page }) => 
   await expect(page.locator('ion-title').first()).toContainText('Inscription');
   await expect(page.locator('ion-content')).toContainText('Créer un compte');
 });
+=======
+>>>>>>> parent of b6914e7 (loginina)
 =======
 >>>>>>> parent of b6914e7 (loginina)
 =======
