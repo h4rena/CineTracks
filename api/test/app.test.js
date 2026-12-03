@@ -21,16 +21,36 @@ const tmdbFactice = {
     this.appels.push(['tendances', pageDemandee]);
     return page;
   },
+  async getFilmsAVenir(pageDemandee) {
+    this.appels.push(['films-a-venir', pageDemandee]);
+    return page;
+  },
+  async getSeriesAVenir(pageDemandee) {
+    this.appels.push(['series-a-venir', pageDemandee]);
+    return page;
+  },
   async rechercher(texte, pageDemandee) {
     this.appels.push(['recherche', texte, pageDemandee]);
+    return page;
+  },
+  async rechercherMulti(texte, pageDemandee) {
+    this.appels.push(['recherche-multi', texte, pageDemandee]);
     return page;
   },
   async getDetail(id) {
     this.appels.push(['detail', id]);
     return { ...page.results[0], tagline: '', genres: [], runtime: null };
   },
+  async getDetailSerie(id) {
+    this.appels.push(['detail-serie', id]);
+    return { ...page.results[0], tagline: '', genres: [], runtime: null, saisons: 2, episodes: 16 };
+  },
   async getSimilaires(id, pageDemandee) {
     this.appels.push(['similaires', id, pageDemandee]);
+    return page;
+  },
+  async getSimilairesSerie(id, pageDemandee) {
+    this.appels.push(['similaires-serie', id, pageDemandee]);
     return page;
   },
 };
@@ -74,6 +94,33 @@ describe('API HTTP', () => {
 
     assert.equal(reponse.status, 200);
     assert.deepEqual(tmdbFactice.appels.at(-1), ['recherche', 'alien', 2]);
+  });
+
+  it('recherche films et séries via la route multi', async () => {
+    const reponse = await fetch(`${base}/api/search?q=dune&page=3`);
+
+    assert.equal(reponse.status, 200);
+    assert.deepEqual(tmdbFactice.appels.at(-1), ['recherche-multi', 'dune', 3]);
+  });
+
+  it('expose les sorties à venir des films et des séries', async () => {
+    const films = await fetch(`${base}/api/movies/upcoming?page=2`);
+    assert.equal(films.status, 200);
+    assert.deepEqual(tmdbFactice.appels.at(-1), ['films-a-venir', 2]);
+
+    const series = await fetch(`${base}/api/tv/upcoming`);
+    assert.equal(series.status, 200);
+    assert.deepEqual(tmdbFactice.appels.at(-1), ['series-a-venir', 1]);
+  });
+
+  it('expose le détail et les similaires d’une série', async () => {
+    const detail = await fetch(`${base}/api/tv/1399`);
+    assert.equal(detail.status, 200);
+    assert.deepEqual(tmdbFactice.appels.at(-1), ['detail-serie', 1399]);
+
+    const similaires = await fetch(`${base}/api/tv/1399/similar?page=2`);
+    assert.equal(similaires.status, 200);
+    assert.deepEqual(tmdbFactice.appels.at(-1), ['similaires-serie', 1399, 2]);
   });
 
   it('refuse une recherche vide', async () => {

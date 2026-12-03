@@ -1,3 +1,5 @@
+export type TypeMedia = 'film' | 'serie';
+
 export interface Genre {
   id: number;
   name: string;
@@ -5,6 +7,7 @@ export interface Genre {
 
 export interface Movie {
   id: number;
+  media_type?: TypeMedia;
   title: string;
   overview: string;
   poster_path: string | null;
@@ -19,6 +22,8 @@ export interface MovieDetail extends Omit<Movie, 'genre_ids'> {
   tagline: string;
   genres: Genre[];
   runtime: number | null;
+  saisons?: number | null;
+  episodes?: number | null;
 }
 
 export interface MoviePage {
@@ -26,4 +31,12 @@ export interface MoviePage {
   results: Movie[];
   total_pages: number;
   total_results: number;
+}
+
+export function typeDeMedia(media: Pick<Movie, 'media_type'>): TypeMedia {
+  return media.media_type === 'serie' ? 'serie' : 'film';
+}
+
+export function cheminMedia(media: Pick<Movie, 'id' | 'media_type'>): string {
+  return typeDeMedia(media) === 'serie' ? `/serie/${media.id}` : `/movie/${media.id}`;
 }

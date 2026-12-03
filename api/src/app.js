@@ -80,6 +80,32 @@ export function creerApp({ tmdb, corsOrigin = '*' } = {}) {
   );
 
   app.get(
+    '/api/movies/upcoming',
+    asyncHandler(async (req, res) => {
+      res.json(await tmdb.getFilmsAVenir(lirePage(req.query.page)));
+    }),
+  );
+
+  app.get(
+    '/api/tv/upcoming',
+    asyncHandler(async (req, res) => {
+      res.json(await tmdb.getSeriesAVenir(lirePage(req.query.page)));
+    }),
+  );
+
+  app.get(
+    '/api/search',
+    asyncHandler(async (req, res) => {
+      const recherche = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      if (!recherche) {
+        throw erreurHttp('Le paramètre « q » est requis pour rechercher un film ou une série.', 400);
+      }
+
+      res.json(await tmdb.rechercherMulti(recherche, lirePage(req.query.page)));
+    }),
+  );
+
+  app.get(
     '/api/movies/search',
     asyncHandler(async (req, res) => {
       const recherche = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -88,6 +114,20 @@ export function creerApp({ tmdb, corsOrigin = '*' } = {}) {
       }
 
       res.json(await tmdb.rechercher(recherche, lirePage(req.query.page)));
+    }),
+  );
+
+  app.get(
+    '/api/tv/:id',
+    asyncHandler(async (req, res) => {
+      res.json(await tmdb.getDetailSerie(lireId(req.params.id)));
+    }),
+  );
+
+  app.get(
+    '/api/tv/:id/similar',
+    asyncHandler(async (req, res) => {
+      res.json(await tmdb.getSimilairesSerie(lireId(req.params.id), lirePage(req.query.page)));
     }),
   );
 

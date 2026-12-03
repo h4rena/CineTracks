@@ -1,11 +1,19 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Recherche</ion-title>
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="toolbar-principale">
+        <EntetePage
+          surtitre="Catalogue"
+          titre="Recherche"
+          sous-titre="Trouvez un film ou une série et gardez-le sous la main."
+        >
+          <template #actions>
+            <CompteButton />
+          </template>
+        </EntetePage>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar v-model="texte" placeholder="Un film, un titre..." :debounce="250" animated />
+      <ion-toolbar class="toolbar-recherche">
+        <ion-searchbar v-model="texte" placeholder="Un film, une série, un titre…" :debounce="250" />
       </ion-toolbar>
     </ion-header>
 
@@ -23,7 +31,10 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { IonContent, IonHeader, IonPage, IonSearchbar, IonTitle, IonToolbar } from '@ionic/vue';
+import { IonContent, IonHeader, IonPage, IonSearchbar, IonToolbar } from '@ionic/vue';
+
+import CompteButton from '@/components/CompteButton.vue';
+import EntetePage from '@/components/EntetePage.vue';
 import MovieList from '@/components/MovieList.vue';
 import tmdb from '@/services/tmdb';
 import { messageErreur } from '@/utils/erreur';
@@ -37,8 +48,8 @@ let identifiantRequete = 0;
 
 const messageVide = computed(() =>
   texte.value.trim()
-    ? 'Aucun film ne correspond à cette recherche.'
-    : 'Saisissez un titre de film pour lancer la recherche.',
+    ? 'Aucun film ou série ne correspond à cette recherche.'
+    : 'Saisissez un titre pour lancer la recherche.',
 );
 
 async function rechercher(): Promise<void> {
@@ -63,3 +74,18 @@ async function rechercher(): Promise<void> {
 
 watch(texte, rechercher);
 </script>
+
+<style scoped>
+.toolbar-principale {
+  --background: transparent;
+  --border-color: transparent;
+  --min-height: auto;
+  padding: 0.35rem 0 0;
+}
+
+.toolbar-recherche {
+  --background: transparent;
+  --border-color: transparent;
+  padding: 0.25rem 0 0.4rem;
+}
+</style>

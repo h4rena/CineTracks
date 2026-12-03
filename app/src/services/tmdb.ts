@@ -1,4 +1,4 @@
-import type { MovieDetail, MoviePage } from '@/types/movie';
+import type { MovieDetail, MoviePage, TypeMedia } from '@/types/movie';
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const IMAGE_URL = 'https://image.tmdb.org/t/p';
@@ -62,25 +62,34 @@ export default {
     return requete('/api/movies/trending', { page });
   },
 
+  async getFilmsAVenir(page = 1): Promise<MoviePage> {
+    return requete('/api/movies/upcoming', { page });
+  },
+
+  async getSeriesAVenir(page = 1): Promise<MoviePage> {
+    return requete('/api/tv/upcoming', { page });
+  },
+
   async rechercher(requeteTexte: string, page = 1): Promise<MoviePage> {
     const texte = requeteTexte.trim();
     if (!texte) {
       return { page: 1, results: [], total_pages: 0, total_results: 0 };
     }
-    return requete('/api/movies/search', { q: texte, page });
+    return requete('/api/search', { q: texte, page });
   },
 
-  async getDetail(id: number): Promise<MovieDetail> {
+  async getDetail(id: number, type: TypeMedia = 'film'): Promise<MovieDetail> {
     if (!Number.isInteger(id) || id <= 0) {
-      throw new ErreurApi('Film introuvable.', 404);
+      throw new ErreurApi(type === 'serie' ? 'Série introuvable.' : 'Film introuvable.', 404);
     }
-    return requete(`/api/movies/${id}`);
+    return requete(type === 'serie' ? `/api/tv/${id}` : `/api/movies/${id}`);
   },
 
-  async getSimilaires(id: number, page = 1): Promise<MoviePage> {
+  async getSimilaires(id: number, type: TypeMedia = 'film', page = 1): Promise<MoviePage> {
     if (!Number.isInteger(id) || id <= 0) {
-      throw new ErreurApi('Film introuvable.', 404);
+      throw new ErreurApi(type === 'serie' ? 'Série introuvable.' : 'Film introuvable.', 404);
     }
-    return requete(`/api/movies/${id}/similar`, { page });
+    const chemin = type === 'serie' ? `/api/tv/${id}/similar` : `/api/movies/${id}/similar`;
+    return requete(chemin, { page });
   },
 };
