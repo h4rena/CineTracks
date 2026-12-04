@@ -1,21 +1,84 @@
 # 🎬 CineTracks
 
-Application mobile de suivi de films et séries : découvrir des films, rechercher un titre, consulter les détails et gérer une liste personnelle (à voir / vu, favoris, notes).
+Application mobile de suivi de films et séries : découvrir des titres, rechercher,
+consulter les fiches détaillées, gérer une liste personnelle (à voir / vu, favoris,
+notes), suivre les sorties à venir, personnaliser son profil et échanger avec la
+communauté.
 
 ![Animation CineTracks : bandeau de cinéma et notation par étoiles](docs/cinetracks-demo.gif)
 
-Le projet a été généré à neuf avec le template Ionic Vue `tabs`. Firebase est utilisé pour l'authentification et la synchronisation de la bibliothèque, avec un repli local lorsque la configuration n'est pas renseignée.
+Le projet est une application **Ionic Vue + Capacitor** accompagnée d'une **API
+Node/Express** qui sert de proxy TMDB. Firebase gère l'authentification, la
+synchronisation de la bibliothèque, les profils, les commentaires et le fil social.
+Un **mode local** reste disponible lorsque Firebase n'est pas configuré.
 
-## 1. État actuel
+---
 
-| Dossier | Contenu |
-|---|---|
-| `app/` | Application Ionic Vue : MVP découverte + recherche + détails + liste locale |
-| `api/` | API proxy TMDB autonome (Node/Express), lancée indépendamment de l'app |
-| Firebase | Authentification et synchronisation Firestore de la bibliothèque |
-| `README.md` | Documentation en cours |
+## Sommaire
 
-MVP en place : films populaires et tendances, recherche (debounce 250 ms), page détail (infos, genres, films similaires), liste persistée localement avec favoris, statut et note sur 5 étoiles, comptes Firebase et synchronisation Firestore.
+1. [Fonctionnalités](#1-fonctionnalités)
+2. [Stack technique](#2-stack-technique)
+3. [Structure du projet](#3-structure-du-projet)
+4. [Prérequis](#4-prérequis)
+5. [Démarrage rapide](#5-démarrage-rapide)
+6. [Configuration](#6-configuration)
+7. [Routes](#7-routes)
+8. [Android (build & installation)](#8-android-build--installation)
+9. [Tests et qualité](#9-tests-et-qualité)
+10. [Données locales et synchronisation](#10-données-locales-et-synchronisation)
+11. [Documentation](#11-documentation)
+12. [Git et branches](#12-git-et-branches)
+13. [Sécurité](#13-sécurité)
+14. [Points restants](#14-points-restants)
+
+---
+
+## 1. Fonctionnalités
+
+### Découverte
+- Films **populaires** et **tendances** (segments).
+- Rafraîchissement par geste (`ion-refresher`).
+- Cartes avec affiche, titre, note et accès à la fiche.
+
+### Recherche
+- Recherche **films + séries** en une seule requête (`/api/search`).
+- Debounce de 250 ms et annulation des réponses périmées.
+- États chargement / erreur / vide gérés par `MovieList.vue`.
+
+### Ma liste
+- Filtres **Tout / À voir / Vus / Favoris**.
+- Note sur **5 étoiles**, statut `a_voir` / `vu`, favori.
+- Cache local immédiat + synchronisation Firestore si connecté.
+- Bascule automatique en **mode local** sans Firebase.
+
+### À venir
+- Films et séries non encore sortis (routes TMDB dédiées).
+- Filtres **Tout / Films / Séries / Suivis**.
+- Suivi d'une sortie, compteur et affichage de la **prochaine sortie**.
+
+### Fiches film et série
+- Détail (synopsis, genres, durée ou saisons/épisodes, note).
+- Titres similaires.
+- Commentaires de la communauté, avec note.
+- Bouton de partage vers le fil social.
+
+### Profil
+- Pseudo, bio, avatar emoji ou **photo** (stockée en local, encodée en base64).
+- Genre préféré.
+- Statistiques et accès rapide via l'avatar de l'en-tête.
+- Synchronisation Firestore (`profils/{uid}`) quand connecté.
+
+### Social
+- Fil des avis et recommandations.
+- Découverte de membres et gestion des **relations de suivi**.
+- Publication depuis l'onglet Social ou depuis une fiche.
+
+### Authentification
+- E-mail / mot de passe, inscription, réinitialisation.
+- Connexion Google (web ; voir la réserve Android en [section 8](#8-android-build--installation)).
+- « Continuer sans compte » en mode local.
+
+---
 
 ## 2. Stack technique
 
@@ -23,46 +86,71 @@ MVP en place : films populaires et tendances, recherche (debounce 250 ms), page 
 |---|---|
 | Vue 3 + TypeScript | Interface (`<script setup lang="ts">`) |
 | Ionic Vue 9 | Composants mobiles et navigation par onglets |
-| Vue Router 5 | Routage (`/tabs/...`, `/movie/:id`) |
-| Capacitor 8 | Persistance locale (`@capacitor/preferences`) ; `Camera`, `App`, `Keyboard`, `Status Bar` installés |
-| Android Studio + SDK Android | Compilation et test sur émulateur / appareil (à installer) |
-| Vite 8 | Serveur de dev et build |
-| Vitest / Playwright | Tests unitaires et e2e (template Ionic) |
+| Vue Router 5 | Routage (`/tabs/...`, `/movie/:id`, `/serie/:id`) |
+| Capacitor 8.6 | Enveloppe native Android et plugins système |
+| Vite 8 | Serveur de développement et build |
+| Firebase 13 | Authentication + Cloud Firestore |
+| Node.js + Express 5 | API proxy TMDB autonome (`api/`) |
+| TMDB API | Catalogue films et séries (appelé uniquement par l'API) |
+| Vitest / Playwright | Tests unitaires et end-to-end |
 | ESLint / Prettier / vue-tsc | Qualité et typage |
-| Node.js + Express | API proxy TMDB autonome (`api/`) |
-| TMDB API | Catalogue de films (appelée uniquement par l'API) |
-| Firebase Authentication | Comptes utilisateurs (e-mail / mot de passe) |
-| Cloud Firestore | Bibliothèque synchronisée par utilisateur |
+| Android Studio + SDK 36 | Build et installation de l'APK |
 
-Node.js >= 22.12 requis. Capacitor est volontairement épinglé en **8.5.3** : la version 9 générée par le CLI exige Node >= 24.
+**Node.js >= 22.12 requis.** Plugins Capacitor installés : `@capacitor/app`,
+`@capacitor/haptics`, `@capacitor/keyboard`, `@capacitor/preferences`,
+`@capacitor/status-bar`.
 
-## 3. Structure
+---
+
+## 3. Structure du projet
 
 ```text
 CineTracks/
 ├── app/
+│   ├── android/                     # Projet natif Capacitor (généré)
+│   ├── public/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── MovieCard.vue        # affiche, titre, note, favori
-│   │   │   ├── MovieList.vue        # chargement / erreur / vide / grille
-│   │   │   └── RatingStars.vue      # note sur 5 étoiles
+│   │   │   ├── CommentairesSection.vue
+│   │   │   ├── CompteButton.vue
+│   │   │   ├── EntetePage.vue
+│   │   │   ├── MovieCard.vue
+│   │   │   ├── MovieList.vue
+│   │   │   ├── PublicationCard.vue
+│   │   │   └── RatingStars.vue
 │   │   ├── composables/
-│   │   │   ├── useAuth.ts           # session Firebase Auth
-│   │   │   └── useBibliotheque.ts   # état partagé, cache + synchronisation
+│   │   │   ├── useAuth.ts
+│   │   │   ├── useAuthGuard.ts
+│   │   │   ├── useBibliotheque.ts
+│   │   │   ├── useCommentaires.ts
+│   │   │   ├── useProfil.ts
+│   │   │   ├── useSocial.ts
+│   │   │   └── useSuivis.ts
 │   │   ├── services/
-│   │   │   ├── firebase.ts          # initialisation Firebase
-│   │   │   ├── bibliothequeFirestore.ts # lecture/écriture Firestore
-│   │   │   ├── tmdb.ts              # client de l'API CineTracks + ErreurApi + urlImage
-│   │   │   └── stockage.ts          # Preferences avec validation JSON
+│   │   │   ├── bibliothequeFirestore.ts
+│   │   │   ├── commentairesFirestore.ts
+│   │   │   ├── firebase.ts
+│   │   │   ├── profilFirestore.ts
+│   │   │   ├── socialFirestore.ts
+│   │   │   ├── stockage.ts
+│   │   │   ├── suivisFirestore.ts
+│   │   │   └── tmdb.ts
 │   │   ├── types/
 │   │   │   ├── bibliotheque.ts
-│   │   │   └── movie.ts
-│   │   ├── utils/{format,erreur}.ts
+│   │   │   ├── commentaire.ts
+│   │   │   ├── movie.ts
+│   │   │   ├── profil.ts
+│   │   │   ├── publication.ts
+│   │   │   └── suivi.ts
+│   │   ├── utils/{avatar,erreur,format}.ts
 │   │   ├── views/
 │   │   │   ├── TabsPage.vue
 │   │   │   ├── DecouvertePage.vue
+│   │   │   ├── AvenirPage.vue
 │   │   │   ├── RecherchePage.vue
 │   │   │   ├── BibliothequePage.vue
+│   │   │   ├── SocialPage.vue
+│   │   │   ├── ProfilPage.vue
 │   │   │   ├── ConnexionPage.vue
 │   │   │   ├── InscriptionPage.vue
 │   │   │   └── MovieDetailPage.vue
@@ -78,21 +166,37 @@ CineTracks/
 │   └── package.json
 ├── api/
 │   ├── src/
-│   │   ├── server.js                # démarrage HTTP
-│   │   ├── app.js                   # routes Express + gestion d'erreurs
-│   │   └── tmdb.js                  # client TMDB + normalisation
-│   ├── test/                        # tests unitaires et HTTP
+│   │   ├── server.js               # démarrage HTTP
+│   │   ├── app.js                  # routes Express + erreurs
+│   │   └── tmdb.js                 # client TMDB + normalisation
+│   ├── test/
 │   ├── .env / .env.example
 │   └── package.json
-├── docs/
-│   └── cinetracks-demo.gif          # animation affichée en haut du README
-├── firebase.json                    # configuration Firebase CLI
-├── firestore.rules                  # règles de sécurité Firestore
+├── docs/                            # guides (voir section 11)
+├── firebase.json
+├── .firebaserc
+├── firestore.rules
 ├── firestore.indexes.json
 └── README.md
 ```
 
-## 4. Démarrage
+---
+
+## 4. Prérequis
+
+- **Node.js >= 22.12** et npm.
+- **Android Studio** + **SDK Android** (`platform-tools`, `platforms;android-36`,
+  `build-tools;36.0.0`) et **JDK 21** pour le build natif.
+- Un compte **TMDB** pour la clé API.
+- Un projet **Firebase** (facultatif : mode local sans configuration).
+- Un téléphone Android avec le **débogage USB** activé, ou un émulateur.
+
+> L'installation complète d'Android Studio et du SDK est détaillée dans
+> [`docs/android-studio-configuration-cinet.md`](docs/android-studio-configuration-cinet.md).
+
+---
+
+## 5. Démarrage rapide
 
 L'API et l'application se lancent séparément, dans deux terminaux.
 
@@ -100,83 +204,74 @@ L'API et l'application se lancent séparément, dans deux terminaux.
 # Terminal 1 — API
 cd api
 npm install
-cp .env.example .env     # renseigner TMDB_API_KEY
-npm run dev              # http://localhost:3000
+cp .env.example .env      # renseigner TMDB_API_KEY
+npm run dev               # http://localhost:3000
 
 # Terminal 2 — application
 cd app
 npm install
-cp .env.example .env     # VITE_API_URL + configuration Firebase
-npm run dev              # http://localhost:8100
+cp .env.example .env      # VITE_API_URL (+ variables Firebase si utilisées)
+npm run dev               # http://localhost:8100
 ```
 
-Application sur `http://localhost:8100`. Android Studio n'est nécessaire que pour le build et les tests natifs (voir section 7).
+L'application web est disponible sur `http://localhost:8100`. Pour Android, voir
+la [section 8](#8-android-build--installation).
 
 Commandes utiles — API (`api/`) :
 
 ```bash
 npm start          # démarrage sans watch
 npm run dev        # redémarrage automatique
-npm test           # tests Node (sans appel à TMDB)
+npm test           # tests Node (sans appel réel à TMDB)
 ```
 
 Commandes utiles — application (`app/`) :
 
 ```bash
-npm run lint       # ESLint + typecheck e2e + Prettier
-npm run lint:fix   # correction automatique
+npm run dev        # serveur Vite
 npm run build      # vue-tsc + build de production dans dist/
-npm run preview
-npm run test:unit
-npm run test:e2e   # nécessite les navigateurs Playwright
+npm run preview    # prévisualiser le build
+npm run test:unit  # tests Vitest
+npm run test:e2e   # tests Playwright (navigateurs requis)
+npm run lint       # ESLint + typecheck e2e + Prettier
+npm run lint:fix   # corrections automatiques
 ```
 
-## 5. Configuration TMDB
+---
 
-La clé TMDB n'est plus exposée à l'application : elle est utilisée uniquement par l'API.
+## 6. Configuration
 
-1. Créer un compte sur https://www.themoviedb.org et demander une clé API v3 dans les paramètres du compte.
-2. Renseigner `api/.env` :
+### 6.1 API et clé TMDB
+
+La clé TMDB reste **côté serveur**. L'application n'appelle jamais TMDB
+directement.
+
+Fichier `api/.env` :
 
 ```dotenv
-TMDB_API_KEY=ta_clé_ici
+TMDB_API_KEY=ta_cle_tmdb
+PORT=3000
+TMDB_LANGUAGE=fr-FR
+TMDB_TIMEOUT_MS=10000
+CORS_ORIGIN=*
 ```
 
-3. Relancer l'API (`npm run dev` dans `api/`).
-4. Dans `app/.env`, pointer l'application vers l'API :
+- `TMDB_API_KEY` : clé API v3 (https://www.themoviedb.org/settings/api).
+- `CORS_ORIGIN` : `*` en développement, à restreindre en production.
+- Sans clé, l'API démarre quand même : `/api/health` renvoie
+  `tmdbConfigured: false` et les routes films répondent `503`.
+
+Relancer l'API après toute modification : `npm run dev` dans `api/`.
+
+### 6.2 Application
+
+Fichier `app/.env` :
 
 ```dotenv
+# URL de l'API CineTracks
 VITE_API_URL=http://localhost:3000
-```
 
-5. Relancer `npm run dev` dans `app/`.
-
-Sans clé, l'API démarre quand même : `/api/health` indique `tmdbConfigured: false` et les routes films répondent `503` avec un message explicite, affiché par l'application.
-
-Routes exposées par l'API : `/api/movies/popular`, `/api/movies/trending`, `/api/movies/search?q=...`, `/api/movies/:id`, `/api/movies/:id/similar`. Langue : `fr-FR`. Timeout TMDB : 10 s côté API, 12 s côté client. L'API normalise les données selon les types de `types/movie.ts` ; l'application ne manipule plus le format brut TMDB.
-
-Détails de l'API (configuration, routes, tests) : [`api/README.md`](api/README.md).
-
-## 6. Firebase (Authentication + Firestore)
-
-Firebase gère les comptes utilisateurs et la synchronisation de la bibliothèque. L'intégration est en place dans `app/` :
-
-- `services/firebase.ts` initialise `firebase/app`, `firebase/auth` et `firebase/firestore` à partir des variables `VITE_FIREBASE_*` ;
-- `composables/useAuth.ts` expose la session (`utilisateur`, `uid`, `email`, connexion e-mail / mot de passe, connexion Google, inscription, déconnexion, réinitialisation du mot de passe) ;
-- `views/ConnexionPage.vue` et `views/InscriptionPage.vue` fournissent les écrans d'authentification, avec un bouton **Continuer avec Google** ;
-- `router/index.ts` protège `/tabs/bibliotheque` : un utilisateur non connecté est redirigé vers `/connexion` ;
-- `services/bibliothequeFirestore.ts` et `composables/useBibliotheque.ts` synchronisent la liste, `Preferences` restant le cache hors ligne ;
-- `firestore.rules` limite chaque utilisateur à ses propres données.
-
-### Configuration dans la console Firebase
-
-1. Créer un projet Firebase et y ajouter une application Web.
-2. Activer **Authentication > Sign-in method > E-mail / mot de passe** et **Google**.
-3. Pour Google, vérifier que le domaine utilisé (`localhost` en développement) figure dans **Authentication > Settings > Authorized domains**.
-4. Créer une base **Cloud Firestore**.
-5. Copier la configuration Web dans `app/.env` :
-
-```dotenv
+# Configuration Firebase (facultative)
 VITE_FIREBASE_API_KEY=...
 VITE_FIREBASE_AUTH_DOMAIN=...
 VITE_FIREBASE_PROJECT_ID=...
@@ -185,129 +280,305 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
 ```
 
-6. Redémarrer `npm run dev`.
+⚠️ Les variables `VITE_*` sont **compilées** dans le build : après une modification
+de `.env`, relancer `npm run build` (et `npx cap sync android` pour le natif).
 
-La connexion Google utilise `signInWithPopup` et ouvre une fenêtre Google. Sur navigateur, autoriser les pop-ups pour le site. Sur un futur build Android/iOS, il faudra ajouter un plugin natif Google (par exemple `@capacitor-firebase/authentication`) : le flux popup n’est pas fiable dans une WebView.
+**Sur téléphone physique**, `localhost` désigne le téléphone : mettre l'IP du PC
+sur le réseau local, par exemple :
 
-Tant que ces variables sont absentes, l'application démarre en **mode local** : la bibliothèque reste dans `Preferences`, les écrans de connexion affichent un avertissement et la page « Ma liste » reste accessible sans compte.
-
-### Règles de sécurité Firestore
-
-Le fichier [`firestore.rules`](firestore.rules) autorise uniquement :
-
-```text
-users/{uid}/films/{movieId}
+```dotenv
+VITE_API_URL=http://192.168.88.176:3000
 ```
 
-en lecture et écriture lorsque `request.auth.uid == uid`. Déploiement :
+Alternative sans Wi-Fi (USB) :
 
 ```bash
-npm install -g firebase-tools   # une seule fois
+adb reverse tcp:3000 tcp:3000
+# puis VITE_API_URL=http://localhost:3000
+```
+
+### 6.3 Firebase
+
+1. Créer un projet Firebase et ajouter une **application Web**.
+2. Activer **Authentication > Sign-in method > E-mail / mot de passe** (et Google).
+3. Pour Google, ajouter le domaine (`localhost` en développement) dans
+   **Authentication > Settings > Authorized domains**.
+4. Créer une base **Cloud Firestore**.
+5. Copier la configuration Web dans `app/.env` (variables `VITE_FIREBASE_*`).
+6. Redémarrer `npm run dev`.
+
+Sans variables Firebase, l'application fonctionne en **mode local** : la
+bibliothèque reste dans `Preferences` et la page « Ma liste » ne bloque pas.
+
+> La connexion Google utilise `signInWithPopup`. Sur navigateur, autoriser les
+> pop-ups. Dans une **WebView Android**, ce flux n'est pas fiable : il faudra un
+> plugin natif (par exemple `@capacitor-firebase/authentication`).
+
+### 6.4 Règles Firestore
+
+Le fichier [`firestore.rules`](firestore.rules) définit les accès :
+
+| Chemin | Accès |
+|---|---|
+| `users/{uid}/films/{id}` | propriétaire uniquement |
+| `users/{uid}/suivis/{id}` | propriétaire uniquement |
+| `profils/{uid}` | lecture publique, écriture propriétaire |
+| `media/{mediaCle}/commentaires/{id}` | lecture publique, création authentifiée au nom de l'auteur |
+| `publications/{id}` | lecture publique, création authentifiée au nom de l'auteur |
+| `relations/{id}` | visible par les deux membres concernés |
+
+Déploiement (à faire une fois le projet Firebase choisi) :
+
+```bash
+npm install -g firebase-tools
 firebase login
-firebase use --add              # sélectionner le projet Firebase
+firebase use --add              # sélectionner le projet
 firebase deploy --only firestore:rules
 ```
+
+> ⚠️ Les règles ne sont **pas encore déployées** sur le projet actuel : à faire
+> avant une utilisation réelle de la synchronisation.
+
+---
+
+## 7. Routes
+
+### 7.1 Application
+
+| Route | Écran | Accès |
+|---|---|---|
+| `/` | redirection vers `/tabs/decouverte` | public |
+| `/tabs/decouverte` | Découverte | public |
+| `/tabs/a-venir` | À venir | public |
+| `/tabs/recherche` | Recherche | public |
+| `/tabs/bibliotheque` | Ma liste | **connecté** |
+| `/tabs/social` | Social | public (publication : connecté) |
+| `/tabs/profil` | Profil | public (accès via l'avatar) |
+| `/movie/:id` | Fiche film | public |
+| `/serie/:id` | Fiche série | public |
+| `/connexion` | Connexion | invité |
+| `/inscription` | Inscription | invité |
+| `/login`, `/register` | redirections | — |
+
+### 7.2 API (`api/`)
+
+| Méthode | Route | Description |
+|---|---|---|
+| `GET` | `/api/health` | état du serveur + présence de la clé TMDB |
+| `GET` | `/api/movies/popular?page=` | films populaires |
+| `GET` | `/api/movies/trending?page=` | tendances |
+| `GET` | `/api/movies/upcoming?page=` | films à venir |
+| `GET` | `/api/tv/upcoming?page=` | séries à venir |
+| `GET` | `/api/search?q=&page=` | recherche films + séries |
+| `GET` | `/api/movies/search?q=&page=` | recherche films |
+| `GET` | `/api/movies/:id` | détail film |
+| `GET` | `/api/movies/:id/similar` | films similaires |
+| `GET` | `/api/tv/:id` | détail série |
+| `GET` | `/api/tv/:id/similar` | séries similaires |
+
+Codes d'erreur : `400` paramètre invalide, `404` route inconnue, `502` erreur
+TMDB, `503` clé manquante, `504` délai dépassé.
+
+Détails complets : [`api/README.md`](api/README.md).
+
+---
+
+## 8. Android (build & installation)
+
+Le projet natif est déjà généré dans `app/android/` (Capacitor 8.6, `minSdk 24`,
+`compileSdk`/`targetSdk` 36, `applicationId` `mg.itu.cinetracks`).
+
+### 8.1 Pourquoi `androidScheme: 'http'`
+
+`app/capacitor.config.ts` charge l'application en `http://localhost` :
+
+```ts
+server: {
+  androidScheme: 'http',
+},
+```
+
+Cela évite le blocage **« Mixed Content »** lorsque l'API locale est en `http://`.
+`android:usesCleartextTraffic="true"` est également présent dans le manifeste.
+
+> Changer de schéma change l'origine de l'app : la session Firebase locale est
+> perdue, il faut se reconnecter une fois.
+
+### 8.2 Construire l'APK debug
+
+```bash
+cd ~/Documents/Mobile/CineTracks/app
+npm run build
+npx cap sync android
+
+cd ~/Documents/Mobile/CineTracks/app/android
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew assembleDebug
+```
+
+APK produit :
+
+```text
+app/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+### 8.3 Installer sur le téléphone
+
+```bash
+adb devices   # le téléphone doit apparaître en "device"
+
+adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+
+adb shell am force-stop mg.itu.cinetracks
+adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+```
+
+Sur Xiaomi/HyperOS, activer **Débogage USB** et **Installer via USB**. Si
+l'installation renvoie `INSTALL_FAILED_USER_RESTRICTED`, voir le guide
+d'installation (copie manuelle de l'APK possible).
+
+### 8.4 Guides détaillés
+
+- [`docs/android-studio-configuration-cinet.md`](docs/android-studio-configuration-cinet.md) — SDK, JDK, Gradle, IPv4/rendu logiciel.
+- [`docs/installation-telephone-cinet.md`](docs/installation-telephone-cinet.md) — téléphone, `adb`, Xiaomi.
+- [`docs/api-depannage-cinet.md`](docs/api-depannage-cinet.md) — IP, CORS, Mixed Content, pare-feu.
+- [`docs/build-apk-cinet.md`](docs/build-apk-cinet.md) — build APK debug/release.
+- [`docs/corrections-app-mobile-cinet.md`](docs/corrections-app-mobile-cinet.md) — récapitulatif des correctifs mobile.
+
+---
+
+## 9. Tests et qualité
+
+```bash
+# API
+cd api && npm test
+
+# Application
+cd app
+npm run test:unit
+npm run test:e2e      # nécessite : npx playwright install
+npm run lint
+npm run build         # vérifie aussi le typage (vue-tsc)
+```
+
+- Tests unitaires : `app/tests/unit/`, `api/test/`.
+- Tests end-to-end : `app/tests/e2e/` (Playwright).
+
+---
+
+## 10. Données locales et synchronisation
+
+`@capacitor/preferences` sert de cache local :
+
+| Clé | Contenu |
+|---|---|
+| `cinetracks.bibliotheque` | liste invité |
+| `cinetracks.bibliotheque.<uid>` | liste d'un utilisateur |
+| `cinetracks.profil` / `cinetracks.profil.<uid>` | profil |
+| `cinetracks.suivis` / `cinetracks.suivis.<uid>` | sorties suivies |
+| `cinetracks.commentaires.<mediaCle>` | cache des commentaires |
+
+Fonctionnement :
+
+- chargement immédiat du cache, puis écoute `onSnapshot` Firestore ;
+- écritures document par document pour rester réactif ;
+- premier instantané : fusion cloud + cache (Firestore prioritaire) ;
+- films ajoutés sans compte migrés vers le compte à la connexion ;
+- en cas d'échec réseau, la liste reste utilisable localement.
 
 Structure des documents :
 
 ```text
-users/
-  {uid}/
-    films/
-      {movieId}/
-        id
-        titre
-        affiche
-        statut            # 'a_voir' | 'vu'
-        note              # number | null
-        favori            # boolean
-        ajouteLe
-        misAJourLe
+users/{uid}/films/{movieId}       # bibliothèque
+users/{uid}/suivis/{cle}          # sorties suivies
+profils/{uid}                     # profil public
+media/{mediaCle}/commentaires/{id} # commentaires
+publications/{id}                 # fil social
+relations/{id}                    # suivis entre membres
 ```
 
-### Fonctionnement de la synchronisation
+---
 
-- Cache local par utilisateur : `cinetracks.bibliotheque.<uid>` ; les ajouts sans compte utilisent `cinetracks.bibliotheque`.
-- Au démarrage, le cache est chargé immédiatement, puis `onSnapshot` écoute la collection Firestore.
-- Chaque ajout, changement de statut, note ou favori est écrit dans Firestore ; une suppression supprime le document.
-- Au premier instantané, la version la plus récente (`misAJourLe`) est conservée par film ; les entrées absentes du cloud sont envoyées.
-- Les films ajoutés sans compte sont migrés vers le compte à la connexion, puis le cache invité est vidé.
-- En cas d'échec réseau, la liste reste utilisable localement et un message est affiché dans « Ma liste ».
+## 11. Documentation
 
-La configuration Web Firebase est publique côté client : la sécurité repose sur les règles Firestore, pas sur le fait de cacher ces valeurs.
+| Document | Contenu |
+|---|---|
+| [`api/README.md`](api/README.md) | API TMDB, routes, configuration, tests |
+| [`docs/build-apk-cinet.md`](docs/build-apk-cinet.md) | APK Android debug et release |
+| [`docs/android-studio-configuration-cinet.md`](docs/android-studio-configuration-cinet.md) | Installation et configuration Android Studio |
+| [`docs/installation-telephone-cinet.md`](docs/installation-telephone-cinet.md) | Installation sur téléphone, `adb`, Xiaomi |
+| [`docs/api-depannage-cinet.md`](docs/api-depannage-cinet.md) | Dépannage API et Mixed Content |
+| [`docs/corrections-app-mobile-cinet.md`](docs/corrections-app-mobile-cinet.md) | Corrections mobile appliquées |
+| [`docs/guide-firebase-firestore-cinet.md`](docs/guide-firebase-firestore-cinet.md) | Guide Firebase / Firestore |
+| [`docs/recapitulatif-ameliorations.md`](docs/recapitulatif-ameliorations.md) | Récapitulatif des fonctionnalités ajoutées |
 
-## 7. Android Studio (à configurer)
+---
 
-Android Studio est requis pour compiler l'application et la tester sur émulateur ou appareil physique. Il n'est pas encore installé sur la machine de développement.
+## 12. Git et branches
 
-- [ ] Installer Android Studio (https://developer.android.com/studio) et le SDK Android via le **SDK Manager**.
-- [ ] Définir `ANDROID_HOME` (ou `ANDROID_SDK_ROOT`) vers le dossier du SDK.
-- [ ] Ajouter la plateforme Capacitor au projet :
+- `main` : branche stable d'intégration (à jour sur `origin/main`).
+- `dev` : branche de développement (à jour sur `origin/dev`).
+- Branches de fonctionnalités : `androidstudio/harena`, `login/harena`,
+  `login2/harena` (fusionnées dans `main`).
+
+Workflow conseillé :
 
 ```bash
-cd app
-npx cap add android
+git checkout dev
+git pull origin dev
+
+# ... développement ...
+
+git add .
+git commit -m "feat: description courte"
+git push origin dev
 ```
 
-- [ ] À chaque modification du code web, reconstruire puis synchroniser le projet natif :
+Puis fusion vers `main` :
 
 ```bash
-npm run build
-npx cap sync
+git checkout main
+git pull origin main
+git merge dev
+git push origin main
 ```
 
-- [ ] Ouvrir le projet natif dans Android Studio : `npx cap open android` (ou ouvrir le dossier `app/android`).
-- [ ] Lancer l'application sur un émulateur ou un appareil physique depuis Android Studio, ou avec `npx cap run android`.
-- [ ] Vérifier les permissions (Internet, caméra si utilisée) et le fonctionnement sur plusieurs tailles d'écran.
+> `main` et `dev` ont actuellement le même contenu ; `main` contient en plus les
+> commits de fusion.
 
-Le dossier `app/android/` est généré par Capacitor : il ne faut pas modifier à la main les fichiers source générés. Le build web reste la source de vérité.
+---
 
-## 8. Données locales
+## 13. Sécurité
 
-`useBibliotheque.ts` stocke une entrée par film dans `Preferences` :
+- **Ne jamais committer** `app/.env` ni `api/.env` (ils sont ignorés par Git).
+- La configuration Web Firebase est publique côté client : la sécurité repose sur
+  les **règles Firestore**, pas sur le secret de ces valeurs.
+- Ne pas exposer `TMDB_API_KEY` dans l'application : elle doit rester dans `api/.env`.
+- Restreindre `CORS_ORIGIN` en production (au lieu de `*`).
+- Signer l'APK de release et sauvegarder le keystore hors du dépôt.
+- Vérifier qu'aucune vraie clé ne figure dans les fichiers `.env.example`.
 
-- `cinetracks.bibliotheque.<uid>` pour un utilisateur connecté ;
-- `cinetracks.bibliotheque` pour le mode invité (migré vers le compte à la connexion).
+---
 
-```text
-{ id, titre, affiche, note: number|null, favori: boolean, statut: 'a_voir'|'vu', ajouteLe, misAJourLe? }
-```
+## 14. Points restants
 
-La lecture est validée (tableau d'entrées valides, sinon valeur par défaut) et une sauvegarde automatique est déclenchée par un `watch` profond. `main.ts` attend `initialiserAuth()` et `restaurerBibliotheque()` avant de monter l'application. Firestore active aussi `persistentLocalCache` (IndexedDB) en complément du cache `Preferences`.
+- [ ] Déployer `firestore.rules` sur le projet Firebase.
+- [ ] Connexion Google native sur Android (plugin Capacitor Firebase Authentication).
+- [ ] Générer et signer un APK de release pour la distribution.
+- [ ] Nettoyer la branche `Noxx` (non fusionnée, contient encore un marqueur de conflit).
+- [ ] Statistiques avancées et filtres supplémentaires (hors périmètre actuel).
+- [ ] Nettoyer les caches de build si besoin (`~/.cache/yay/android-studio`, npm, Playwright).
 
-## 9. Choix techniques
+---
 
-- L'app ne parle jamais directement à TMDB : `services/tmdb.ts` est un client HTTP de l'API `api/`, qui centralise la clé, les appels et la normalisation.
-- L'API est sans état et se lance indépendamment de l'app ; en développement, l'app cible `VITE_API_URL` (CORS autorisé par `CORS_ORIGIN`).
-- `ErreurApi` transporte le statut HTTP et un message lisible renvoyé par l'API, converti par `utils/erreur.ts`.
-- Les composables partagent un état au niveau module (une seule liste pour toutes les pages).
-- La recherche annule les réponses périmées via un identifiant de requête (évite les résultats parasites en cas de saisie rapide).
-- Les pages utilisent les gestes Ionic : `ion-refresher`, `ion-segment`, `ion-searchbar`, `ion-back-button`.
-- Pallier l'absence d'affiche TMDB par un bloc texte dans `MovieCard.vue`.
-- Firebase est optionnel au démarrage : sans variables `VITE_FIREBASE_*`, l'app continue en mode local et le routeur ne bloque pas « Ma liste ».
-- La synchronisation utilise un `onSnapshot` Firestore par utilisateur ; les écritures sont faites document par document pour rester réactives.
-- Le premier instantané fusionne cloud et cache local (Firestore prioritaire), puis Firestore devient la source de vérité.
-- La session Firebase est initialisée une seule fois (promesse partagée) entre `main.ts` et le garde du routeur.
-- Google utilise `GoogleAuthProvider` + `signInWithPopup` (mode web actuel) ; le fournisseur doit être activé dans la console Firebase.
+## Ressources
 
-## 10. Suite du projet (hors MVP)
-
-- [x] **Isoler l'API** : proxy TMDB autonome dans `api/`, clé côté serveur, lancement séparé.
-- [x] **Intégrer Firebase** : Authentication, écrans connexion / inscription, protection de « Ma liste », règles Firestore et synchronisation de la bibliothèque (voir section 6).
-- [ ] Statistiques (films vus, note moyenne) et filtres avancés.
-- [ ] Stockage hors ligne SQLite et synchronisation.
-- [ ] Build Android avec Android Studio (`npx cap add android`, `npx cap sync`) et test sur émulateur / appareil.
-- [ ] Initialiser Git et committer le socle (en attente).
-
-## 11. Ressources
-
-- Firebase : https://firebase.google.com/docs/web/setup
-- Firebase Auth : https://firebase.google.com/docs/auth
-- Cloud Firestore : https://firebase.google.com/docs/firestore
 - Ionic Vue : https://ionicframework.com/docs/vue/overview
 - Vue 3 : https://vuejs.org/guide/introduction.html
 - Capacitor : https://capacitorjs.com/docs
 - Capacitor Android : https://capacitorjs.com/docs/android
-- Android Studio : https://developer.android.com/studio
+- Firebase : https://firebase.google.com/docs/web/setup
+- Firebase Auth : https://firebase.google.com/docs/auth
+- Cloud Firestore : https://firebase.google.com/docs/firestore
 - TMDB : https://developer.themoviedb.org/docs
+- Android Studio : https://developer.android.com/studio
 - Vite : https://vite.dev/guide/
