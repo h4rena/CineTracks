@@ -36,22 +36,3 @@ test('affiche les nouveaux onglets À venir, Social et Profil', async ({ page })
   await expect(page.locator('.titre')).toContainText('Mon profil');
   await expect(page.locator('ion-content')).toContainText('Modifier');
 });
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-
-test('affiche les écrans de connexion et d’inscription', async ({ page }) => {
-  await page.goto('/connexion');
-  await expect(page.locator('ion-title').first()).toContainText('Connexion');
-  await expect(page.locator('ion-content')).toContainText('Connectez-vous pour retrouver votre liste');
-
-  await page.goto('/inscription');
-  await expect(page.locator('ion-title').first()).toContainText('Inscription');
-  await expect(page.locator('ion-content')).toContainText('Créer un compte');
-});
-=======
->>>>>>> parent of b6914e7 (loginina)
-=======
->>>>>>> parent of b6914e7 (loginina)
-=======
->>>>>>> parent of b6914e7 (loginina)
