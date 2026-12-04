@@ -5,6 +5,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInAnonymously,
   signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -23,6 +24,7 @@ const chargement = ref(false);
 let promesseInitialisation: Promise<void> | null = null;
 
 export const estConnecte = computed(() => utilisateur.value !== null);
+export const estAnonyme = computed(() => utilisateur.value?.isAnonymous ?? false);
 export const uid = computed(() => utilisateur.value?.uid ?? null);
 export const email = computed(() => utilisateur.value?.email ?? null);
 
@@ -78,17 +80,20 @@ export function messageErreurAuth(error: unknown): string {
 
   const message = error instanceof Error ? error.message : String(error ?? '');
   const texte = message.toLowerCase();
-  if (texte.includes('cancel') || texte.includes('annul')) {
+  const code = error instanceof FirebaseError ? error.code : '';
+
+  if (texte.includes('cancel') || texte.includes('annul') || texte.includes('12501') || texte.includes('sign_in_canceled')) {
     return 'La connexion Google a été annulée.';
   }
-  if (texte.includes('12501') || texte.includes('sign_in_canceled')) {
-    return 'La connexion Google a été annulée.';
+  if (texte.includes('developer_error') || texte.includes('10:') || code === 'auth/invalid-credential') {
+    return 'Connexion Google Android invalide. Vérifie google-services.json, les SHA-1/SHA-256 dans Firebase, et que Google est activé dans Authentication.';
   }
-  if (texte.includes('developer_error') || texte.includes('10:')) {
-    return 'Configuration Google Android invalide. Vérifie google-services.json et les empreintes SHA dans Firebase.';
+  if (texte.includes('no credential') || texte.includes('no credentials')) {
+    return 'Aucun compte Google disponible sur cet appareil. Ajoute un compte Google puis réessaie.';
   }
 
-  if (error instanceof Error && error.message) return error.message;
+  if (code) return `Erreur d’authentification (${code}). Réessaie.`;
+  if (message) return message;
   return 'Une erreur est survenue. Réessayez.';
 }
 
@@ -146,6 +151,11 @@ export async function inscription(emailSaisi: string, motDePasse: string): Promi
   await executer(() => createUserWithEmailAndPassword(instance, emailSaisi.trim(), motDePasse));
 }
 
+export async function connexionAnonyme(): Promise<void> {
+  const instance = exigerAuth();
+  await executer(() => signInAnonymously(instance));
+}
+
 export async function connexionAvecGoogle(): Promise<void> {
   const instance = exigerAuth();
   await executer(async () => {
@@ -181,6 +191,7 @@ export async function reinitialiserMotDePasse(emailSaisi: string): Promise<void>
 interface AuthComposable {
   utilisateur: DeepReadonly<Ref<User | null>>;
   estConnecte: ComputedRef<boolean>;
+  estAnonyme: ComputedRef<boolean>;
   estInitialise: DeepReadonly<Ref<boolean>>;
   chargement: DeepReadonly<Ref<boolean>>;
   uid: ComputedRef<string | null>;
@@ -189,6 +200,7 @@ interface AuthComposable {
   connexion: typeof connexion;
   inscription: typeof inscription;
   connexionAvecGoogle: typeof connexionAvecGoogle;
+  connexionAnonyme: typeof connexionAnonyme;
   deconnexion: typeof deconnexion;
   reinitialiserMotDePasse: typeof reinitialiserMotDePasse;
 }
@@ -197,6 +209,7 @@ export function useAuth(): AuthComposable {
   return {
     utilisateur: readonly(utilisateur),
     estConnecte,
+    estAnonyme,
     estInitialise: readonly(estInitialise),
     chargement: readonly(chargement),
     uid,
@@ -205,6 +218,7 @@ export function useAuth(): AuthComposable {
     connexion,
     inscription,
     connexionAvecGoogle,
+    connexionAnonyme,
     deconnexion,
     reinitialiserMotDePasse,
   };

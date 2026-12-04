@@ -10,16 +10,20 @@ service cloud.firestore {
       return estConnecte() && request.auth.uid == userId;
     }
 
-    // Chaque utilisateur ne peut lire et écrire que ses propres données.
+    // Chaque utilisateur ne peut écrire que ses propres données.
+    // Les listes de films (films, suivis) sont lisibles publiquement pour afficher les profils publics.
     match /users/{userId} {
-      allow read, write: if estProprietaire(userId);
+      allow read: if true;
+      allow write: if estProprietaire(userId);
 
       match /films/{filmId} {
-        allow read, write: if estProprietaire(userId);
+        allow read: if true;
+        allow write: if estProprietaire(userId);
       }
 
       match /suivis/{suiviId} {
-        allow read, write: if estProprietaire(userId);
+        allow read: if true;
+        allow write: if estProprietaire(userId);
       }
     }
 

@@ -27,20 +27,22 @@ export function estPhotoProfil(valeur: unknown): valeur is string {
   return typeof valeur === 'string' && valeur.startsWith('data:image/') && valeur.length <= 500_000;
 }
 
-export function profilParDefaut(uid: string, email?: string | null): Profil {
+export function profilParDefaut(uid: string, email?: string | null, anonyme = false): Profil {
   const base = email
     ?.split('@')[0]
     ?.replace(/[._-]+/g, ' ')
     .trim();
-  const pseudo = base ? base.charAt(0).toUpperCase() + base.slice(1) : 'Cinéphile';
+  const pseudo = anonyme ? 'Invité' : base ? base.charAt(0).toUpperCase() + base.slice(1) : 'Cinéphile';
 
   return {
     uid,
     pseudo,
-    bio: 'Je note les films que je regarde et je garde un œil sur les prochaines sorties.',
-    avatar: '🎬',
+    bio: anonyme
+      ? 'Profil anonyme — connectez-vous pour personnaliser votre profil et rejoindre la communauté.'
+      : 'Je note les films que je regarde et je garde un œil sur les prochaines sorties.',
+    avatar: anonyme ? '👤' : '🎬',
     avatarPhoto: null,
-    genrePrefere: 'Science-fiction',
+    genrePrefere: anonyme ? '' : 'Science-fiction',
     misAJourLe: new Date().toISOString(),
   };
 }

@@ -75,17 +75,4 @@ async function rechercher(): Promise<void> {
 watch(texte, rechercher);
 </script>
 
-<style scoped>
-.toolbar-principale {
-  --background: transparent;
-  --border-color: transparent;
-  --min-height: auto;
-  padding: calc(var(--ion-safe-area-top, 0px) + 0.35rem) 0 0;
-}
-
-.toolbar-recherche {
-  --background: transparent;
-  --border-color: transparent;
-  padding: 0.25rem 0 0.4rem;
-}
-</style>
+<style scoped src="../css/RecherchePage.css"></style>

@@ -116,9 +116,10 @@ export function useSocial(): SocialComposable {
   }
 
   async function rafraichirProfils(): Promise<void> {
-    if (!db || !uidActif) return;
+    if (!db) return;
     try {
-      profils.value = (await chargerProfils()).filter((profil) => profil.uid !== uidActif);
+      const tous = await chargerProfils();
+      profils.value = uidActif ? tous.filter((profil) => profil.uid !== uidActif) : tous;
       erreur.value = null;
     } catch (error) {
       signalerErreur(error);

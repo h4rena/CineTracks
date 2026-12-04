@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, onSnapshot, setDoc, writeBatch } from 'firebase/firestore';
 
 import { db } from '@/services/firebase';
 import { normaliserEntree } from '@/types/bibliotheque';
@@ -73,4 +73,11 @@ export async function enregistrerEntrees(uid: string, entrees: EntreeBibliothequ
     lot.set(documentFilm(uid, entree.id), donneesFilm(entree), { merge: true });
   }
   await lot.commit();
+}
+
+export async function lireBibliothequePublique(uid: string): Promise<EntreeBibliotheque[]> {
+  const instantane = await getDocs(collectionFilms(uid));
+  return instantane.docs
+    .map((document) => normaliserEntree(document.data(), document.id))
+    .filter((entree): entree is EntreeBibliotheque => entree !== null);
 }

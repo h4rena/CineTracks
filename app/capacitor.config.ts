@@ -9,7 +9,8 @@ const config: CapacitorConfig = {
   },
   plugins: {
     FirebaseAuthentication: {
-      skipNativeAuth: false,
+      // On utilise le SDK Firebase JS comme source de vérité.
+      skipNativeAuth: true,
       providers: ['google.com'],
     },
   },

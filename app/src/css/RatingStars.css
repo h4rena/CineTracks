@@ -1,0 +1,49 @@
+.etoiles {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.etoile {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ct-dim);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    color 0.12s ease;
+}
+
+.etoile:hover:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.etoile.active {
+  color: var(--ct-gold);
+  filter: drop-shadow(0 0 5px rgba(242, 184, 75, 0.35));
+}
+
+.etoile:disabled {
+  cursor: default;
+}
+
+.effacer {
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ct-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.effacer:hover {
+  color: var(--ct-gold);
+}

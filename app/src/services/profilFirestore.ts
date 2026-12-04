@@ -1,4 +1,4 @@
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 
 import { db } from '@/services/firebase';
 import { normaliserProfil } from '@/types/profil';
@@ -38,4 +38,9 @@ export async function enregistrerProfil(profil: Profil): Promise<void> {
     },
     { merge: true },
   );
+}
+
+export async function lireProfilPublic(uid: string): Promise<Profil | null> {
+  const instantane = await getDoc(doc(exigerDb(), 'profils', uid));
+  return instantane.exists() ? normaliserProfil(instantane.data(), uid) : null;
 }

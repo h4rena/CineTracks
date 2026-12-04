@@ -1,119 +1,91 @@
 # Connexion Google sur APK Android — Guide simple
 
-Ce document explique pourquoi la connexion Google ne marchait pas sur l'APK et ce qui a été modifié.
+## Pourquoi ça ne marche pas
 
-## 1. Problème
+La cause la plus fréquente sur APK : **configuration Firebase Android incomplète**. Le code seul ne suffit pas.
 
-L'app utilisait `signInWithPopup` (Firebase Auth Web) dans `app/src/composables/useAuth.ts`.
+Checklist obligatoire :
 
-Sur une **APK Capacitor (WebView Android)**, le flux popup Google est fragile : popup bloquée, fermeture incorrecte, ou session non renvoyée à la WebView. Résultat : la connexion Google échoue ou ne se termine pas.
+- [ ] `app/android/app/google-services.json` présent (téléchargé depuis Firebase Console pour `mg.itu.cinetracks`)
+- [ ] **SHA-1** et **SHA-256** du certificat debug ajoutés dans Firebase Console
+- [ ] Google activé dans Firebase Console > Authentication > Sign-in method
+- [ ] APK rebuildé **après** ajout de `google-services.json` / SHA
 
-## 2. Ce qui a été modifié dans le code
+> **État actuel du repo** : `app/android/app/google-services.json` est **absent**. Tant qu’il manque, la connexion Google Android échouera (`developer_error` / `10:` / config invalide).
+
+## Ce qui a été modifié dans le code
 
 | Fichier | Modification |
 |---|---|
-| `app/package.json` | Ajout de `@capacitor-firebase/authentication`. |
-| `app/capacitor.config.ts` | Ajout de la config `FirebaseAuthentication` avec `providers: ['google.com']`. |
-| `app/src/composables/useAuth.ts` | Sur natif Android/iOS : utilise `FirebaseAuthentication.signInWithGoogle()` puis `signInWithCredential` Firebase. Sur web : garde `signInWithPopup`. Ajout de messages d'erreur utiles pour Google Android. |
-| `app/android/*` (sync) | Capacitor sync a enregistré le plugin Android natif. |
+| `app/package.json` | Ajout `@capacitor-firebase/authentication`. |
+| `app/capacitor.config.ts` | `FirebaseAuthentication.providers=['google.com']`, `skipNativeAuth=true` (le SDK Firebase JS gère la session). |
+| `app/src/composables/useAuth.ts` | Sur natif : `FirebaseAuthentication.signInWithGoogle()` puis `signInWithCredential` Firebase JS. Sur web : `signInWithPopup`. Messages d’erreur plus explicites. |
+| `app/android/*` | Sync Capacitor plugin natif. |
 
-## 3. Ce qui doit être fait manuellement (obligatoire)
+## Étapes à faire (obligatoire)
 
-Le code seul ne suffit pas. Il faut configurer Firebase/Android :
+### 1. Télécharger `google-services.json`
 
-### 3.1 Ajouter `google-services.json`
+Firebase Console > Paramètres du projet > Vos applications > Android `mg.itu.cinetracks` > Télécharger `google-services.json`.
 
-1. Ouvrir Firebase Console > Paramètres du projet > vos applications.
-2. Sélectionner l'app Android `mg.itu.cinetracks` (ou en créer une).
-3. Télécharger `google-services.json`.
-4. Placer le fichier ici :
+Placer ici :
 
 ```text
 app/android/app/google-services.json
 ```
 
-> Ne pas committer de secrets inutiles ; traiter ce fichier selon la politique du projet.
+### 2. Ajouter les empreintes SHA dans Firebase
 
-### 3.2 Ajouter les empreintes SHA
+Obtenir les SHA du debug keystore :
 
-Dans Firebase Console > Paramètres du projet > app Android :
+```bash
+keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android
+```
 
-- ajouter **SHA-1** et **SHA-256** du certificat de debug ;
-- ajouter aussi ceux du certificat release quand tu feras un APK release.
-
-Pour obtenir le SHA debug :
+Ou :
 
 ```bash
 cd /home/harena/Documents/Mobile/CineTracks/app/android
 ./gradlew signingReport
 ```
 
-Ou avec keytool (selon ton keystore debug) :
+Copier **SHA-1** et **SHA-256** dans Firebase Console > Paramètres du projet > app Android > Empreintes de certificat.
 
-```bash
-keytool -list -v -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android -keypass android
-```
+Après ajout des SHA, retélécharger `google-services.json` si Firebase le demande.
 
-### 3.3 Activer Google dans Firebase Auth
+### 3. Activer Google
 
-Firebase Console > Authentication > Sign-in method > Google > **Activer**.
+Firebase Console > Authentication > Sign-in method > Google > Activer.
 
-### 3.4 Vérifier le package Android
-
-Le package doit correspondre :
-
-```text
-mg.itu.cinetracks
-```
-
-Il est défini dans `app/capacitor.config.ts` et `app/android/app/build.gradle`.
-
-## 4. Commandes exécutées
-
-```bash
-cd /home/harena/Documents/Mobile/CineTracks/app
-
-# Installer le plugin Google natif Capacitor
-npm install @capacitor-firebase/authentication --legacy-peer-deps
-
-# Build web
-npm run build
-
-# Sync Android
-npx cap sync android
-```
-
-## 5. Commandes pour rebuild l'APK après config Firebase
-
-Après avoir ajouté `google-services.json` et les SHA dans Firebase :
+### 4. Rebuild APK
 
 ```bash
 cd /home/harena/Documents/Mobile/CineTracks/app
 npm run build
 npx cap sync android
-
 cd android
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew assembleDebug
-
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## 6. Vérification
+## Vérification
 
-1. Installer l'APK.
-2. Ouvrir Connexion > **Continuer avec Google**.
-3. Le sélecteur de compte Google natif Android doit s'ouvrir.
-4. Après sélection, l'utilisateur doit être connecté dans l'app.
+1. Installer l’APK.
+2. Connexion > **Continuer avec Google**.
+3. Le sélecteur de compte Google natif doit s’ouvrir.
+4. Après sélection, l’utilisateur est connecté.
 
-## 7. Dépannage rapide
+## Dépannage
 
 | Symptôme | Cause probable | Action |
 |---|---|---|
-| Erreur `Configuration Google Android invalide` / `developer_error` / `10:` | `google-services.json` absent/mauvais, ou SHA manquants | Vérifier `google-services.json`, ajouter SHA-1/SHA-256, rebuild |
-| Connexion annulée | Utilisateur a fermé le sélecteur | Réessayer |
-| Rien ne se passe | Plugin non sync, APK ancien | `npx cap sync android`, rebuild APK |
-| Marche sur web mais pas sur APK | Normal avant ce correctif ; vérifier config native | S'assurer que l'APK contient le nouveau build |
+| `developer_error` / `10:` / config invalide | `google-services.json` manquant/mauvais, SHA manquants | Vérifier fichier, ajouter SHA-1/SHA-256, rebuild |
+| Sélecteur ne s’ouvre pas | APK ancien, plugin non sync | rebuild + `cap sync` + reinstall |
+| Annulée | utilisateur a fermé le sélecteur | normal |
+| Marche web, pas Android | config native manquante | suivre étapes 1-4 |
 
-## 8. Remarque
+## Note
 
-Le flux web continue d'utiliser `signInWithPopup`. Le flux natif Android/iOS utilise maintenant `@capacitor-firebase/authentication`.
+- Le package Android doit être `mg.itu.cinetracks`.
+- Le keystore **release** aura des SHA différents : les ajouter aussi avant publication.
+- Ne pas committer de secrets inutiles; suivre la politique du repo pour `google-services.json`.

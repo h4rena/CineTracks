@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 
-import { email as emailAuth, initialiserAuth, uid as uidAuth } from '@/composables/useAuth';
+import { email as emailAuth, estAnonyme, initialiserAuth, uid as uidAuth } from '@/composables/useAuth';
 import { db } from '@/services/firebase';
 import { ecouterProfil, enregistrerProfil as enregistrerProfilDistant } from '@/services/profilFirestore';
 import type { Desabonnement } from '@/services/profilFirestore';
@@ -77,7 +77,7 @@ async function activerUtilisateur(identifiant: string | null): Promise<void> {
         const base = profil.value ?? cacheInvite;
         const local = base
           ? { ...base, uid: identifiant, misAJourLe: new Date().toISOString() }
-          : profilParDefaut(identifiant, emailAuth.value);
+          : profilParDefaut(identifiant, emailAuth.value, estAnonyme.value);
 
         profil.value = local;
         void enregistrerProfilDistant(local)
@@ -115,12 +115,12 @@ interface ProfilComposable {
 }
 
 export function useProfil(): ProfilComposable {
-  const profilAffiche = computed(() => profil.value ?? profilParDefaut(uidActif ?? 'local', emailAuth.value));
+  const profilAffiche = computed(() => profil.value ?? profilParDefaut(uidActif ?? 'local', emailAuth.value, estAnonyme.value));
   const initiale = computed(() => initialeProfil(profil.value, emailAuth.value));
 
   async function enregistrer(modifications: ChampsProfilModifiables): Promise<void> {
     const uid = uidActif ?? 'local';
-    const base = profil.value ?? profilParDefaut(uid, emailAuth.value);
+    const base = profil.value ?? profilParDefaut(uid, emailAuth.value, estAnonyme.value);
     const suivant: Profil = {
       ...base,
       ...modifications,

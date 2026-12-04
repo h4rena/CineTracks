@@ -122,20 +122,22 @@
 
         <ul v-else class="liste-membres">
           <li v-for="membre in membresFiltres" :key="membre.uid" class="membre">
-            <img v-if="membre.avatarPhoto" class="avatar" :src="membre.avatarPhoto" alt="" />
-            <span v-else class="avatar">{{ membre.avatar }}</span>
-            <div class="membre-infos">
-              <strong>{{ membre.pseudo }}</strong>
-              <p v-if="membre.genrePrefere">{{ membre.genrePrefere }}</p>
-              <p class="bio-membre">{{ membre.bio }}</p>
-            </div>
+            <button type="button" class="membre-identite" @click="ouvrirProfil(membre)">
+              <img v-if="membre.avatarPhoto" class="avatar" :src="membre.avatarPhoto" alt="" />
+              <span v-else class="avatar">{{ membre.avatar }}</span>
+              <div class="membre-infos">
+                <strong>{{ membre.pseudo }}</strong>
+                <p v-if="membre.genrePrefere">{{ membre.genrePrefere }}</p>
+                <p class="bio-membre">{{ membre.bio }}</p>
+              </div>
+            </button>
             <ion-button
               size="small"
               :fill="estAbonne(membre.uid) ? 'outline' : 'solid'"
               class="btn-suivre"
               :class="{ suivi: estAbonne(membre.uid) }"
               :disabled="!estConnecte"
-              @click="basculerAbonnement(membre.uid)"
+              @click.stop="basculerAbonnement(membre.uid)"
             >
               <ion-icon :icon="estAbonne(membre.uid) ? personRemoveOutline : personAddOutline" slot="start" />
               {{ estAbonne(membre.uid) ? 'Suivi' : 'Suivre' }}
@@ -165,6 +167,49 @@
           </li>
         </ul>
       </template>
+
+      <ion-modal :is-open="profilOuvert" @didDismiss="fermerProfil">
+        <ion-header>
+          <ion-toolbar>
+            <ion-title>{{ profilSelectionne?.pseudo ?? 'Profil' }}</ion-title>
+            <ion-buttons slot="end">
+              <ion-button @click="fermerProfil">Fermer</ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding contenu-profil">
+          <div v-if="chargementProfil" class="etat"><ion-spinner /></div>
+          <template v-else-if="profilSelectionne">
+            <div class="profil-header">
+              <img v-if="profilSelectionne.avatarPhoto" class="avatar-profil" :src="profilSelectionne.avatarPhoto" alt="" />
+              <span v-else class="avatar-profil">{{ profilSelectionne.avatar }}</span>
+              <div>
+                <h2>{{ profilSelectionne.pseudo }}</h2>
+                <p v-if="profilSelectionne.genrePrefere" class="genre-profil">{{ profilSelectionne.genrePrefere }}</p>
+                <p class="bio-profil">{{ profilSelectionne.bio }}</p>
+              </div>
+            </div>
+
+            <p v-if="erreurProfil" class="erreur">{{ erreurProfil }}</p>
+
+            <h3 class="titre-section">Films aimés / vus</h3>
+            <div v-if="filmsProfil.length === 0" class="etat-vide">Aucun film visible pour ce profil.</div>
+            <ul v-else class="liste-films-profil">
+              <li v-for="film in filmsProfil" :key="film.id" class="film-profil">
+                <img v-if="film.affiche" :src="urlImage(film.affiche, 'w185')" :alt="film.titre" />
+                <div class="film-profil-infos">
+                  <strong>{{ film.titre }}</strong>
+                  <span class="statut-film">
+                    <ion-icon v-if="film.favori" :icon="heartOutline" />
+                    {{ film.favori ? 'Favori' : film.statut === 'vu' ? 'Vu' : 'À voir' }}
+                    <template v-if="film.note"> · {{ film.note }}/5</template>
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </template>
+        </ion-content>
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -174,16 +219,19 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonButton,
+  IonButtons,
   IonContent,
   IonHeader,
   IonIcon,
   IonLabel,
+  IonModal,
   IonPage,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
   IonSpinner,
   IonTextarea,
+  IonTitle,
   IonToolbar,
   onIonViewWillEnter,
 } from '@ionic/vue';
@@ -192,6 +240,7 @@ import {
   closeOutline,
   createOutline,
   filmOutline,
+  heartOutline,
   peopleOutline,
   personAddOutline,
   personRemoveOutline,
@@ -206,8 +255,12 @@ import { estConnecte, uid } from '@/composables/useAuth';
 import { useAuthGuard } from '@/composables/useAuthGuard';
 import { useProfil } from '@/composables/useProfil';
 import { useSocial } from '@/composables/useSocial';
+import { lireBibliothequePublique } from '@/services/bibliothequeFirestore';
+import { lireProfilPublic } from '@/services/profilFirestore';
 import tmdb, { urlImage } from '@/services/tmdb';
+import type { EntreeBibliotheque } from '@/types/bibliotheque';
 import type { Movie } from '@/types/movie';
+import type { Profil } from '@/types/profil';
 import type { Publication, TypePublication } from '@/types/publication';
 
 type Onglet = 'fil' | 'decouvrir' | 'membres';
@@ -241,6 +294,11 @@ const envoi = ref(false);
 const erreurPublication = ref<string | null>(null);
 const messagePublication = ref<string | null>(null);
 const rechercheMembre = ref('');
+const profilOuvert = ref(false);
+const profilSelectionne = ref<Profil | null>(null);
+const filmsProfil = ref<EntreeBibliotheque[]>([]);
+const chargementProfil = ref(false);
+const erreurProfil = ref<string | null>(null);
 
 let minuteurRecherche: ReturnType<typeof setTimeout> | null = null;
 
@@ -360,9 +418,35 @@ async function supprimerPublication(publication: Publication): Promise<void> {
   }
 }
 
+async function ouvrirProfil(membre: Profil): Promise<void> {
+  profilSelectionne.value = membre;
+  profilOuvert.value = true;
+  chargementProfil.value = true;
+  erreurProfil.value = null;
+  filmsProfil.value = [];
+  try {
+    const [profil, films] = await Promise.all([
+      lireProfilPublic(membre.uid),
+      lireBibliothequePublique(membre.uid),
+    ]);
+    if (profil) profilSelectionne.value = profil;
+    filmsProfil.value = films
+      .filter((f) => f.favori || f.statut === 'vu' || f.statut === 'a_voir')
+      .sort((a, b) => Number(b.favori) - Number(a.favori));
+  } catch (error) {
+    erreurProfil.value = error instanceof Error ? error.message : 'Impossible de charger ce profil.';
+  } finally {
+    chargementProfil.value = false;
+  }
+}
+
+function fermerProfil(): void {
+  profilOuvert.value = false;
+}
+
 onIonViewWillEnter(() => {
   remplirDepuisDetail();
-  if (estConnecte.value) void rafraichirProfils();
+  void rafraichirProfils();
 });
 
 onBeforeUnmount(() => {
@@ -370,375 +454,4 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style scoped>
-.toolbar-principale {
-  --background: transparent;
-  --border-color: transparent;
-  --min-height: auto;
-  padding: calc(var(--ion-safe-area-top, 0px) + 0.35rem) 0 0;
-}
-
-.bloc-segment {
-  padding: 0.65rem 1rem 0.45rem;
-}
-
-.invitation-connexion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0.5rem 1rem 0.9rem;
-  padding: 0.9rem;
-  border-radius: var(--ct-radius);
-  background: linear-gradient(150deg, rgba(138, 111, 209, 0.2), rgba(31, 28, 39, 0.9));
-  border: 1px solid rgba(138, 111, 209, 0.3);
-}
-
-.invitation-connexion > ion-icon {
-  font-size: 1.7rem;
-  color: #c9b9f5;
-}
-
-.invitation-connexion div {
-  flex: 1;
-  min-width: 170px;
-}
-
-.invitation-connexion strong {
-  font-size: 0.9rem;
-  color: var(--ct-text);
-}
-
-.invitation-connexion p {
-  margin: 0.15rem 0 0;
-  font-size: 0.77rem;
-  line-height: 1.4;
-  color: var(--ct-muted);
-}
-
-.actions-invitation {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.btn-contour {
-  --color: var(--ct-text);
-  --border-color: var(--ct-border);
-  --border-radius: 999px;
-  margin: 0;
-}
-
-.btn-plein {
-  --background: var(--ct-gold);
-  --color: #14121a;
-  --border-radius: 999px;
-  margin: 0;
-}
-
-.composer {
-  margin: 0.5rem 1rem 0.9rem;
-  border-radius: var(--ct-radius);
-  background: var(--ct-surface);
-  border: 1px solid var(--ct-border);
-  overflow: hidden;
-}
-
-.entete-composer {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  width: 100%;
-  padding: 0.8rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--ct-gold-soft);
-  border: 1px solid rgba(242, 184, 75, 0.3);
-  font-size: 1.05rem;
-  object-fit: cover;
-  overflow: hidden;
-}
-
-.placeholder {
-  flex: 1;
-  font-size: 0.84rem;
-  color: var(--ct-dim);
-}
-
-.entete-composer > ion-icon {
-  color: var(--ct-muted);
-}
-
-.formulaire {
-  padding: 0 0.8rem 0.9rem;
-}
-
-.segment-type {
-  margin-bottom: 0.9rem;
-}
-
-.selection {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem;
-  border-radius: var(--ct-radius-sm);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--ct-border);
-}
-
-.selection img,
-.affiche-vide {
-  width: 42px;
-  height: 60px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  object-fit: cover;
-  background: #0d0c12;
-}
-
-.affiche-vide {
-  display: grid;
-  place-items: center;
-  color: var(--ct-dim);
-}
-
-.selection-infos {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.selection-infos span {
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ct-gold);
-}
-
-.selection-infos strong {
-  font-size: 0.86rem;
-  color: var(--ct-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.btn-retirer {
-  --color: var(--ct-dim);
-  margin: 0;
-}
-
-.recherche-media {
-  padding-inline: 0;
-}
-
-.mini-etat {
-  display: grid;
-  place-items: center;
-  padding: 0.6rem;
-}
-
-.resultats {
-  list-style: none;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  max-height: 240px;
-  overflow-y: auto;
-  border-radius: var(--ct-radius-sm);
-  border: 1px solid var(--ct-border);
-}
-
-.resultat {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.5rem;
-  border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  background: rgba(255, 255, 255, 0.02);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.resultat:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.resultat img,
-.resultat .affiche-vide {
-  width: 34px;
-  height: 50px;
-}
-
-.resultat-infos {
-  display: flex;
-  flex-direction: column;
-}
-
-.resultat-infos small {
-  font-size: 0.62rem;
-  color: var(--ct-gold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.resultat-infos strong {
-  font-size: 0.82rem;
-  color: var(--ct-text);
-}
-
-.ligne-note {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.75rem 0;
-  font-size: 0.8rem;
-  color: var(--ct-muted);
-}
-
-.champ-avis {
-  --background: rgba(255, 255, 255, 0.04);
-  --color: var(--ct-text);
-  --placeholder-color: var(--ct-dim);
-  --padding-start: 12px;
-  --padding-end: 12px;
-  --padding-top: 10px;
-  --padding-bottom: 10px;
-  border: 1px solid var(--ct-border);
-  border-radius: 12px;
-}
-
-.btn-primaire {
-  --background: var(--ct-gold);
-  --color: #14121a;
-  --border-radius: 12px;
-  --box-shadow: none;
-  margin: 0.75rem 0 0;
-}
-
-.erreur {
-  margin: 0.5rem 0;
-  font-size: 0.8rem;
-  color: var(--ion-color-danger);
-}
-
-.erreur-page {
-  margin-inline: 1rem;
-}
-
-.succes {
-  margin: 0.5rem 0;
-  font-size: 0.8rem;
-  color: var(--ion-color-success);
-}
-
-.membres {
-  padding: 0 1rem 2rem;
-}
-
-.resume-membres {
-  margin: 0.2rem 0 0.6rem;
-  font-size: 0.76rem;
-  color: var(--ct-muted);
-}
-
-.liste-membres {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.membre {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.7rem;
-  border-radius: var(--ct-radius-sm);
-  background: var(--ct-surface);
-  border: 1px solid var(--ct-border);
-}
-
-.membre-infos {
-  flex: 1;
-  min-width: 0;
-}
-
-.membre-infos strong {
-  font-size: 0.86rem;
-  color: var(--ct-text);
-}
-
-.membre-infos p {
-  margin: 0.1rem 0 0;
-  font-size: 0.7rem;
-  color: var(--ct-gold);
-}
-
-.membre-infos .bio-membre {
-  color: var(--ct-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.btn-suivre {
-  --border-radius: 999px;
-  --background: var(--ct-gold);
-  --color: #14121a;
-  flex-shrink: 0;
-  margin: 0;
-  font-size: 0.72rem;
-}
-
-.btn-suivre.suivi {
-  --background: transparent;
-  --color: var(--ct-muted);
-  --border-color: var(--ct-border);
-}
-
-.etat {
-  display: grid;
-  place-items: center;
-  padding: 2.5rem 1rem;
-}
-
-.etat-vide {
-  margin: 0;
-  padding: 2rem 1.5rem;
-  text-align: center;
-  font-size: 0.86rem;
-  line-height: 1.55;
-  color: var(--ct-muted);
-}
-
-.liste-publications {
-  list-style: none;
-  margin: 0;
-  padding: 0 1rem 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-</style>
+<style scoped src="../css/SocialPage.css"></style>
