@@ -6,6 +6,7 @@
         <span class="marque-texte">CineTracks</span>
       </router-link>
       <div class="actions">
+        <BadgeReseau />
         <slot name="actions" />
       </div>
     </div>
@@ -19,6 +20,8 @@
 </template>
 
 <script setup lang="ts">
+import BadgeReseau from '@/components/BadgeReseau.vue';
+
 withDefaults(
   defineProps<{
     titre: string;
@@ -80,8 +83,9 @@ withDefaults(
 .actions {
   display: flex;
   align-items: center;
+  gap: 0.35rem;
   flex-shrink: 0;
-  max-width: 62%;
+  max-width: 72%;
 }
 
 @media (max-width: 360px) {

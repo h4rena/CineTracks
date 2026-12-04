@@ -1,3 +1,4 @@
+import { ecrireCache, lireCache } from '@/services/cacheFilms';
 import type { MovieDetail, MoviePage, TypeMedia } from '@/types/movie';
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
@@ -18,10 +19,33 @@ export function urlImage(chemin: string | null, taille: TailleImage = 'w500'): s
   return chemin ? `${IMAGE_URL}/${taille}${chemin}` : undefined;
 }
 
-async function requete<T>(chemin: string, params: Record<string, string | number> = {}): Promise<T> {
+function construireUrl(chemin: string, params: Record<string, string | number> = {}): URL {
   const url = new URL(`${API_URL}${chemin}`);
   for (const [nom, valeur] of Object.entries(params)) {
     url.searchParams.set(nom, String(valeur));
+  }
+  return url;
+}
+
+function cleCache(chemin: string, params: Record<string, string | number> = {}): string {
+  const url = construireUrl(chemin, params);
+  const cheminNormalise = url.pathname.replace(/^\/+/, '').replace(/\//g, ':');
+  const recherche = url.searchParams.toString();
+  return recherche ? `${cheminNormalise}?${recherche}` : cheminNormalise;
+}
+
+function estHorsLigne(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+async function requete<T>(chemin: string, params: Record<string, string | number> = {}): Promise<T> {
+  const url = construireUrl(chemin, params);
+  const cle = cleCache(chemin, params);
+
+  if (estHorsLigne()) {
+    const cache = await lireCache<T>(cle);
+    if (cache) return cache;
+    throw new ErreurApi("Mode hors ligne : aucune donnée enregistrée pour cette page.", 0);
   }
 
   let reponse: Response;
@@ -31,8 +55,10 @@ async function requete<T>(chemin: string, params: Record<string, string | number
       signal: AbortSignal.timeout(12000),
     });
   } catch {
+    const cache = await lireCache<T>(cle);
+    if (cache) return cache;
     throw new ErreurApi(
-      "Impossible de joindre l'API CineTracks. Vérifie qu'elle est lancée et que VITE_API_URL est correct.",
+      "Impossible de joindre l'API CineTracks. Vérifie ta connexion, ou consulte une page déjà enregistrée hors ligne.",
       0,
     );
   }
@@ -47,10 +73,15 @@ async function requete<T>(chemin: string, params: Record<string, string | number
     } catch {
       // Le corps n'est pas du JSON : on garde le message générique.
     }
+
+    const cache = await lireCache<T>(cle);
+    if (cache && reponse.status >= 500) return cache;
     throw new ErreurApi(message, reponse.status);
   }
 
-  return (await reponse.json()) as T;
+  const donnees = (await reponse.json()) as T;
+  void ecrireCache(cle, donnees);
+  return donnees;
 }
 
 export default {

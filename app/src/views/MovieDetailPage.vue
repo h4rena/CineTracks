@@ -5,7 +5,10 @@
         <ion-buttons slot="start">
           <ion-back-button :default-href="retour" text="Retour" />
         </ion-buttons>
-        <CompteButton />
+        <ion-buttons slot="end" class="actions-detail">
+          <BadgeReseau />
+          <CompteButton />
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
@@ -144,6 +147,7 @@ import {
   star,
 } from 'ionicons/icons';
 
+import BadgeReseau from '@/components/BadgeReseau.vue';
 import CommentairesSection from '@/components/CommentairesSection.vue';
 import CompteButton from '@/components/CompteButton.vue';
 import MovieList from '@/components/MovieList.vue';
@@ -278,6 +282,12 @@ onMounted(charger);
   --border-color: transparent;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+}
+
+.actions-detail {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .contenu-detail {
