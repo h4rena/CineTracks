@@ -51,7 +51,8 @@ const { total: totalSuivis } = useSuivis();
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  height: 64px;
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
 }
 
 ion-tab-button {

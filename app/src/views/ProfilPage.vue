@@ -312,7 +312,7 @@ async function sauvegarder(): Promise<void> {
   --background: transparent;
   --border-color: transparent;
   --min-height: auto;
-  padding: 0.35rem 0 0;
+  padding: calc(var(--ion-safe-area-top, 0px) + 0.35rem) 0 0;
 }
 
 .bandeau-local {

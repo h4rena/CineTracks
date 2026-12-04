@@ -42,8 +42,9 @@ withDefaults(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-height: 36px;
+  min-width: 0;
 }
 
 .marque {
@@ -51,6 +52,7 @@ withDefaults(
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  overflow: hidden;
   color: var(--ct-text);
   text-decoration: none;
 }
@@ -65,9 +67,11 @@ withDefaults(
 }
 
 .marque-texte {
+  overflow: hidden;
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.16em;
+  text-overflow: ellipsis;
   text-transform: uppercase;
   color: var(--ct-text);
   white-space: nowrap;
@@ -77,6 +81,14 @@ withDefaults(
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  max-width: 62%;
+}
+
+@media (max-width: 360px) {
+  .marque-texte {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
 }
 
 .titre-bloc {
