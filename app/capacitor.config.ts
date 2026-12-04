@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'mg.itu.cinetracks',
+  appId: 'mg.nut.cinetracks',
   appName: 'CineTracks',
   webDir: 'dist',
   server: {

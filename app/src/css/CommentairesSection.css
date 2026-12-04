@@ -190,10 +190,21 @@
   gap: 0.35rem;
 }
 
+.avatar-btn, .nom-auteur-btn {
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.avatar-btn { flex-shrink: 0; }
 .ligne-auteur strong {
   font-size: 0.85rem;
   color: var(--ct-text);
 }
+.nom-auteur-btn strong:hover { text-decoration: underline; }
 
 .ligne-auteur time {
   font-size: 0.7rem;

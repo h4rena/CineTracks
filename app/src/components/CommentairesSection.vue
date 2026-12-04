@@ -62,11 +62,15 @@
 
     <ul v-else class="liste-avis">
       <li v-for="commentaire in commentaires" :key="commentaire.id" class="avis">
-        <img v-if="commentaire.auteurPhoto" class="avatar" :src="commentaire.auteurPhoto" alt="" />
-        <span v-else class="avatar">{{ commentaire.auteurAvatar }}</span>
+        <button type="button" class="avatar-btn" @click="ouvrirProfil(commentaire.auteurId)">
+          <img v-if="commentaire.auteurPhoto" class="avatar" :src="commentaire.auteurPhoto" alt="" />
+          <span v-else class="avatar">{{ commentaire.auteurAvatar }}</span>
+        </button>
         <div class="contenu">
           <div class="ligne-auteur">
-            <strong>{{ commentaire.auteurNom }}</strong>
+            <button type="button" class="nom-auteur-btn" @click="ouvrirProfil(commentaire.auteurId)">
+              <strong>{{ commentaire.auteurNom }}</strong>
+            </button>
             <time :datetime="commentaire.creeLe">{{ dateCourte(commentaire.creeLe) }}</time>
           </div>
           <RatingStars v-if="commentaire.note" :model-value="commentaire.note" readonly />
@@ -98,6 +102,7 @@ import { estConnecte, uid } from '@/composables/useAuth';
 import { useAuthGuard } from '@/composables/useAuthGuard';
 import { useCommentaires } from '@/composables/useCommentaires';
 import { useProfil } from '@/composables/useProfil';
+import { useProfilPublic } from '@/composables/useProfilPublic';
 import { estFirebaseConfigure } from '@/services/firebase';
 import type { Commentaire } from '@/types/commentaire';
 import type { TypeMedia } from '@/types/movie';
@@ -114,6 +119,7 @@ const { commentaires, chargement, erreur, nombre, publier, supprimer } = useComm
 );
 const { profilAffiche } = useProfil();
 const { exigerConnexion } = useAuthGuard();
+const { ouvrir: ouvrirProfilPublic } = useProfilPublic();
 const route = useRoute();
 
 const lienConnexion = computed(() => ({ path: '/connexion', query: { redirection: route.fullPath } }));
@@ -127,6 +133,11 @@ const montrerFormulaire = computed(() => estConnecte.value || !estFirebaseConfig
 
 function estASoi(commentaire: Commentaire): boolean {
   return commentaire.auteurId === (uid.value ?? 'local');
+}
+
+function ouvrirProfil(auteurId: string): void {
+  if (!auteurId || auteurId === 'local') return;
+  ouvrirProfilPublic(auteurId);
 }
 
 function dateCourte(iso: string): string {

@@ -35,7 +35,7 @@
 
 Le code a été corrigé pour utiliser `@capacitor-firebase/authentication` en natif. Mais Google ne marchera sur APK que si :
 
-1. `app/android/app/google-services.json` est présent (Firebase Console > app Android `mg.itu.cinetracks`).
+1. `app/android/app/google-services.json` est présent (Firebase Console > app Android `mg.nut.cinetracks`).
 2. SHA-1 et SHA-256 debug/release ajoutés dans Firebase Console.
 3. Google activé dans Firebase Authentication.
 4. Rebuild APK après config.

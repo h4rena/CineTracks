@@ -6,7 +6,7 @@ La cause la plus fréquente sur APK : **configuration Firebase Android incomplè
 
 Checklist obligatoire :
 
-- [ ] `app/android/app/google-services.json` présent (téléchargé depuis Firebase Console pour `mg.itu.cinetracks`)
+- [ ] `app/android/app/google-services.json` présent (téléchargé depuis Firebase Console pour `mg.nut.cinetracks`)
 - [ ] **SHA-1** et **SHA-256** du certificat debug ajoutés dans Firebase Console
 - [ ] Google activé dans Firebase Console > Authentication > Sign-in method
 - [ ] APK rebuildé **après** ajout de `google-services.json` / SHA
@@ -26,7 +26,7 @@ Checklist obligatoire :
 
 ### 1. Télécharger `google-services.json`
 
-Firebase Console > Paramètres du projet > Vos applications > Android `mg.itu.cinetracks` > Télécharger `google-services.json`.
+Firebase Console > Paramètres du projet > Vos applications > Android `mg.nut.cinetracks` > Télécharger `google-services.json`.
 
 Placer ici :
 
@@ -86,6 +86,6 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Note
 
-- Le package Android doit être `mg.itu.cinetracks`.
+- Le package Android doit être `mg.nut.cinetracks`.
 - Le keystore **release** aura des SHA différents : les ajouter aussi avant publication.
 - Ne pas committer de secrets inutiles; suivre la politique du repo pour `google-services.json`.

@@ -163,53 +163,11 @@
               :publication="publication"
               :est-moi="publication.auteurId === uid"
               @supprimer="supprimerPublication"
+              @ouvrir-profil="ouvrirProfilParUid"
             />
           </li>
         </ul>
       </template>
-
-      <ion-modal :is-open="profilOuvert" @didDismiss="fermerProfil">
-        <ion-header>
-          <ion-toolbar>
-            <ion-title>{{ profilSelectionne?.pseudo ?? 'Profil' }}</ion-title>
-            <ion-buttons slot="end">
-              <ion-button @click="fermerProfil">Fermer</ion-button>
-            </ion-buttons>
-          </ion-toolbar>
-        </ion-header>
-        <ion-content class="ion-padding contenu-profil">
-          <div v-if="chargementProfil" class="etat"><ion-spinner /></div>
-          <template v-else-if="profilSelectionne">
-            <div class="profil-header">
-              <img v-if="profilSelectionne.avatarPhoto" class="avatar-profil" :src="profilSelectionne.avatarPhoto" alt="" />
-              <span v-else class="avatar-profil">{{ profilSelectionne.avatar }}</span>
-              <div>
-                <h2>{{ profilSelectionne.pseudo }}</h2>
-                <p v-if="profilSelectionne.genrePrefere" class="genre-profil">{{ profilSelectionne.genrePrefere }}</p>
-                <p class="bio-profil">{{ profilSelectionne.bio }}</p>
-              </div>
-            </div>
-
-            <p v-if="erreurProfil" class="erreur">{{ erreurProfil }}</p>
-
-            <h3 class="titre-section">Films aimés / vus</h3>
-            <div v-if="filmsProfil.length === 0" class="etat-vide">Aucun film visible pour ce profil.</div>
-            <ul v-else class="liste-films-profil">
-              <li v-for="film in filmsProfil" :key="film.id" class="film-profil">
-                <img v-if="film.affiche" :src="urlImage(film.affiche, 'w185')" :alt="film.titre" />
-                <div class="film-profil-infos">
-                  <strong>{{ film.titre }}</strong>
-                  <span class="statut-film">
-                    <ion-icon v-if="film.favori" :icon="heartOutline" />
-                    {{ film.favori ? 'Favori' : film.statut === 'vu' ? 'Vu' : 'À voir' }}
-                    <template v-if="film.note"> · {{ film.note }}/5</template>
-                  </span>
-                </div>
-              </li>
-            </ul>
-          </template>
-        </ion-content>
-      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
@@ -224,14 +182,12 @@ import {
   IonHeader,
   IonIcon,
   IonLabel,
-  IonModal,
   IonPage,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
   IonSpinner,
   IonTextarea,
-  IonTitle,
   IonToolbar,
   onIonViewWillEnter,
 } from '@ionic/vue';
@@ -240,7 +196,6 @@ import {
   closeOutline,
   createOutline,
   filmOutline,
-  heartOutline,
   peopleOutline,
   personAddOutline,
   personRemoveOutline,
@@ -255,10 +210,8 @@ import { estConnecte, uid } from '@/composables/useAuth';
 import { useAuthGuard } from '@/composables/useAuthGuard';
 import { useProfil } from '@/composables/useProfil';
 import { useSocial } from '@/composables/useSocial';
-import { lireBibliothequePublique } from '@/services/bibliothequeFirestore';
-import { lireProfilPublic } from '@/services/profilFirestore';
+import { useProfilPublic } from '@/composables/useProfilPublic';
 import tmdb, { urlImage } from '@/services/tmdb';
-import type { EntreeBibliotheque } from '@/types/bibliotheque';
 import type { Movie } from '@/types/movie';
 import type { Profil } from '@/types/profil';
 import type { Publication, TypePublication } from '@/types/publication';
@@ -268,6 +221,7 @@ type Onglet = 'fil' | 'decouvrir' | 'membres';
 const route = useRoute();
 const { exigerConnexion } = useAuthGuard();
 const { profilAffiche } = useProfil();
+const { ouvrir: ouvrirProfilPublic } = useProfilPublic();
 const {
   publications,
   profils,
@@ -294,12 +248,6 @@ const envoi = ref(false);
 const erreurPublication = ref<string | null>(null);
 const messagePublication = ref<string | null>(null);
 const rechercheMembre = ref('');
-const profilOuvert = ref(false);
-const profilSelectionne = ref<Profil | null>(null);
-const filmsProfil = ref<EntreeBibliotheque[]>([]);
-const chargementProfil = ref(false);
-const erreurProfil = ref<string | null>(null);
-
 let minuteurRecherche: ReturnType<typeof setTimeout> | null = null;
 
 const publicationsAffichees = computed(() => (onglet.value === 'fil' ? fil.value : publications.value));
@@ -418,30 +366,12 @@ async function supprimerPublication(publication: Publication): Promise<void> {
   }
 }
 
-async function ouvrirProfil(membre: Profil): Promise<void> {
-  profilSelectionne.value = membre;
-  profilOuvert.value = true;
-  chargementProfil.value = true;
-  erreurProfil.value = null;
-  filmsProfil.value = [];
-  try {
-    const [profil, films] = await Promise.all([
-      lireProfilPublic(membre.uid),
-      lireBibliothequePublique(membre.uid),
-    ]);
-    if (profil) profilSelectionne.value = profil;
-    filmsProfil.value = films
-      .filter((f) => f.favori || f.statut === 'vu' || f.statut === 'a_voir')
-      .sort((a, b) => Number(b.favori) - Number(a.favori));
-  } catch (error) {
-    erreurProfil.value = error instanceof Error ? error.message : 'Impossible de charger ce profil.';
-  } finally {
-    chargementProfil.value = false;
-  }
+function ouvrirProfil(membre: Profil): void {
+  ouvrirProfilPublic(membre.uid, membre);
 }
 
-function fermerProfil(): void {
-  profilOuvert.value = false;
+function ouvrirProfilParUid(uidAuteur: string): void {
+  ouvrirProfilPublic(uidAuteur);
 }
 
 onIonViewWillEnter(() => {

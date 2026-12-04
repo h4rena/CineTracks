@@ -1,4 +1,4 @@
-package mg.itu.cinetracks;
+package mg.nut.cinetracks;
 
 import com.getcapacitor.BridgeActivity;
 

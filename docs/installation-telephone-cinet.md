@@ -3,7 +3,7 @@
 Guide pour installer l'APK debug sur un téléphone Android (testé sur Xiaomi /
 HyperOS 1.0, Android 14) branché en USB.
 
-> Paquet de l'application : `mg.itu.cinetracks`
+> Paquet de l'application : `mg.nut.cinetracks`
 
 ---
 
@@ -95,8 +95,8 @@ Success
 ## 5. Lancer l'application
 
 ```bash
-adb shell am force-stop mg.itu.cinetracks
-adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+adb shell am force-stop mg.nut.cinetracks
+adb shell monkey -p mg.nut.cinetracks -c android.intent.category.LAUNCHER 1
 ```
 
 Ou simplement toucher l'icône **CineTracks** sur le téléphone.
@@ -145,8 +145,8 @@ Puis sur le téléphone :
 adb logcat -c
 
 # Relancer
-adb shell am force-stop mg.itu.cinetracks
-adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+adb shell am force-stop mg.nut.cinetracks
+adb shell monkey -p mg.nut.cinetracks -c android.intent.category.LAUNCHER 1
 
 # Suivre
 adb logcat | grep -iE "Mixed Content|net::ERR_|cleartext|cinetracks"
@@ -169,7 +169,7 @@ adb exec-out screencap -p > /tmp/opencode/ecran-cinetracks.png
 
 ```bash
 # Désinstaller
-adb uninstall mg.itu.cinetracks
+adb uninstall mg.nut.cinetracks
 
 # Réinstaller
 adb install -r ~/Documents/Mobile/CineTracks/app/android/app/build/outputs/apk/debug/app-debug.apk
@@ -245,8 +245,8 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew assembleDebug
 
 # 3) Installer et lancer
 adb install -r ~/Documents/Mobile/CineTracks/app/android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am force-stop mg.itu.cinetracks
-adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+adb shell am force-stop mg.nut.cinetracks
+adb shell monkey -p mg.nut.cinetracks -c android.intent.category.LAUNCHER 1
 ```
 
 ---
@@ -258,6 +258,6 @@ adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
 | `adb devices` vide | Câble/port/mode USB | Changer câble, mode MTP, réactiver débogage |
 | `unauthorized` | Autorisation non acceptée | Accepter le message sur le téléphone |
 | `INSTALL_FAILED_USER_RESTRICTED` | Restriction Xiaomi | « Installer via USB » + désactiver optimisation MIUI |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Signature différente | `adb uninstall mg.itu.cinetracks` puis réinstaller |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Signature différente | `adb uninstall mg.nut.cinetracks` puis réinstaller |
 | App installée mais ancienne version | APK pas reconstruit | Refaire la section 3 |
 | « impossible de joindre l'API » | API arrêtée / mauvaise IP | Voir `docs/api-depannage-cinet.md` |

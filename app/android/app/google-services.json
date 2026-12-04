@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "266339766715",
+    "project_id": "cinetracks-c07d6",
+    "storage_bucket": "cinetracks-c07d6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:266339766715:android:cd58fa6916dfcaeb82f49e",
+        "android_client_info": {
+          "package_name": "mg.nut.cinetracks"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "266339766715-jl3u07qgjh24rb1scmccqcc75tfqs3kf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "mg.nut.cinetracks",
+            "certificate_hash": "873f395b945804b1abfdb5ac7a1411556e7e1ce8"
+          }
+        },
+        {
+          "client_id": "266339766715-15la9vbu1kns2aic1can2u1gbrvp65be.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDwk_Kl1r-eD0dO37k-ib2ziK7Z3VXlH8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "266339766715-15la9vbu1kns2aic1can2u1gbrvp65be.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

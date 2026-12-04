@@ -33,7 +33,7 @@ Fichier `app/capacitor.config.ts` :
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'mg.itu.cinetracks',
+  appId: 'mg.nut.cinetracks',
   appName: 'CineTracks',
   webDir: 'dist',
   server: {
@@ -294,8 +294,8 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew assembleDebug
 
 adb install -r ~/Documents/Mobile/CineTracks/app/android/app/build/outputs/apk/debug/app-debug.apk
 
-adb shell am force-stop mg.itu.cinetracks
-adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+adb shell am force-stop mg.nut.cinetracks
+adb shell monkey -p mg.nut.cinetracks -c android.intent.category.LAUNCHER 1
 ```
 
 | Changement | `npm run build` | `npx cap sync android` | Gradle |

@@ -1,12 +1,14 @@
 <template>
   <article class="publication">
     <header class="entete">
-      <img v-if="publication.auteurPhoto" class="avatar" :src="publication.auteurPhoto" alt="" />
-      <span v-else class="avatar">{{ publication.auteurAvatar }}</span>
-      <div class="auteur">
-        <strong>{{ publication.auteurNom }}</strong>
-        <time :datetime="publication.creeLe">{{ dateCourte(publication.creeLe) }}</time>
-      </div>
+      <button type="button" class="auteur-cliquable" @click="$emit('ouvrir-profil', publication.auteurId)">
+        <img v-if="publication.auteurPhoto" class="avatar" :src="publication.auteurPhoto" alt="" />
+        <span v-else class="avatar">{{ publication.auteurAvatar }}</span>
+        <div class="auteur">
+          <strong>{{ publication.auteurNom }}</strong>
+          <time :datetime="publication.creeLe">{{ dateCourte(publication.creeLe) }}</time>
+        </div>
+      </button>
       <span class="badge-type" :class="publication.type">
         {{ publication.type === 'recommandation' ? 'Recommandation' : 'Avis' }}
       </span>
@@ -45,7 +47,7 @@ import type { Publication } from '@/types/publication';
 
 const props = defineProps<{ publication: Publication; estMoi: boolean }>();
 
-defineEmits<{ supprimer: [publication: Publication] }>();
+defineEmits<{ supprimer: [publication: Publication]; 'ouvrir-profil': [uid: string] }>();
 
 const affiche = computed(() => urlImage(props.publication.mediaAffiche, 'w185'));
 const chemin = computed(() =>

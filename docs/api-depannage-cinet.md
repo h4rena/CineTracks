@@ -163,7 +163,7 @@ Fichier `~/Documents/Mobile/CineTracks/app/capacitor.config.ts` :
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'mg.itu.cinetracks',
+  appId: 'mg.nut.cinetracks',
   appName: 'CineTracks',
   webDir: 'dist',
   server: {
@@ -310,8 +310,8 @@ adb install -r ~/Documents/Mobile/CineTracks/app/android/app/build/outputs/apk/d
 adb logcat -c
 
 # Relancer l'app
-adb shell am force-stop mg.itu.cinetracks
-adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+adb shell am force-stop mg.nut.cinetracks
+adb shell monkey -p mg.nut.cinetracks -c android.intent.category.LAUNCHER 1
 
 # Suivre les logs
 adb logcat | grep -iE "Mixed Content|net::ERR_|cleartext|CineTracks"

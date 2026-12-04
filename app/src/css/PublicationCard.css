@@ -11,6 +11,20 @@
   gap: 0.65rem;
 }
 
+.auteur-cliquable {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
 .avatar {
   display: grid;
   place-items: center;

@@ -386,7 +386,7 @@ Détails complets : [`api/README.md`](api/README.md).
 ## 8. Android (build & installation)
 
 Le projet natif est déjà généré dans `app/android/` (Capacitor 8.6, `minSdk 24`,
-`compileSdk`/`targetSdk` 36, `applicationId` `mg.itu.cinetracks`).
+`compileSdk`/`targetSdk` 36, `applicationId` `mg.nut.cinetracks`).
 
 ### 8.1 Pourquoi `androidScheme: 'http'`
 
@@ -428,8 +428,8 @@ adb devices   # le téléphone doit apparaître en "device"
 
 adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
 
-adb shell am force-stop mg.itu.cinetracks
-adb shell monkey -p mg.itu.cinetracks -c android.intent.category.LAUNCHER 1
+adb shell am force-stop mg.nut.cinetracks
+adb shell monkey -p mg.nut.cinetracks -c android.intent.category.LAUNCHER 1
 ```
 
 Sur Xiaomi/HyperOS, activer **Débogage USB** et **Installer via USB**. Si

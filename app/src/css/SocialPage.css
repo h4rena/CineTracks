@@ -344,19 +344,6 @@
   overflow: hidden;
 }
 
-.contenu-profil { --background: var(--ct-bg); }
-.profil-header { display: flex; gap: 0.9rem; align-items: center; margin-bottom: 1rem; }
-.avatar-profil { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ct-gold-soft); border: 1px solid rgba(242,184,75,0.35); font-size: 1.8rem; object-fit: cover; flex-shrink: 0; overflow: hidden; }
-.profil-header h2 { margin: 0; font-size: 1.2rem; color: var(--ct-text); }
-.genre-profil { margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--ct-gold); }
-.bio-profil { margin: 0.35rem 0 0; font-size: 0.82rem; color: var(--ct-muted); }
-.titre-section { margin: 1rem 0 0.6rem; font-size: 0.95rem; color: var(--ct-text); }
-.liste-films-profil { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-.film-profil { display: flex; gap: 0.65rem; align-items: center; padding: 0.55rem; border-radius: var(--ct-radius-sm); background: var(--ct-surface); border: 1px solid var(--ct-border); }
-.film-profil img { width: 44px; height: 62px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
-.film-profil-infos strong { display: block; font-size: 0.86rem; color: var(--ct-text); }
-.statut-film { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.74rem; color: var(--ct-muted); margin-top: 0.15rem; }
-
 .btn-suivre {
   --border-radius: 999px;
   --background: var(--ct-gold);

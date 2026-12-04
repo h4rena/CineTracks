@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "mg.itu.cinetracks"
+    namespace = "mg.nut.cinetracks"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "mg.itu.cinetracks"
+        applicationId "mg.nut.cinetracks"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
