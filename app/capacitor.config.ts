@@ -4,6 +4,9 @@ const config: CapacitorConfig = {
   appId: 'mg.itu.cinetracks',
   appName: 'CineTracks',
   webDir: 'dist',
+  server: {
+    androidScheme: 'http',
+  },
 };
 
 export default config;
