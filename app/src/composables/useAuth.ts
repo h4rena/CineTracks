@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import { FirebaseError } from 'firebase/app';
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -74,6 +76,18 @@ export function messageErreurAuth(error: unknown): string {
     }
   }
 
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  const texte = message.toLowerCase();
+  if (texte.includes('cancel') || texte.includes('annul')) {
+    return 'La connexion Google a été annulée.';
+  }
+  if (texte.includes('12501') || texte.includes('sign_in_canceled')) {
+    return 'La connexion Google a été annulée.';
+  }
+  if (texte.includes('developer_error') || texte.includes('10:')) {
+    return 'Configuration Google Android invalide. Vérifie google-services.json et les empreintes SHA dans Firebase.';
+  }
+
   if (error instanceof Error && error.message) return error.message;
   return 'Une erreur est survenue. Réessayez.';
 }
@@ -135,6 +149,19 @@ export async function inscription(emailSaisi: string, motDePasse: string): Promi
 export async function connexionAvecGoogle(): Promise<void> {
   const instance = exigerAuth();
   await executer(async () => {
+    if (Capacitor.isNativePlatform()) {
+      const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+      const resultat = await FirebaseAuthentication.signInWithGoogle();
+      const idToken = resultat.credential?.idToken;
+      const accessToken = resultat.credential?.accessToken;
+      if (!idToken && !accessToken) {
+        throw new Error("La connexion Google n'a pas renvoyé d'identifiant valide.");
+      }
+      const credential = GoogleAuthProvider.credential(idToken ?? null, accessToken ?? null);
+      await signInWithCredential(instance, credential);
+      return;
+    }
+
     const fournisseur = new GoogleAuthProvider();
     fournisseur.setCustomParameters({ prompt: 'select_account' });
     await signInWithPopup(instance, fournisseur);
